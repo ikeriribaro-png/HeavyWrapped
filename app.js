@@ -423,28 +423,30 @@
     slides.push({ theme: 'orange', title: 'Tus más repetidos.', value: ranked.length ? 'Top ' + ranked.length : '', caption: ranked.length ? 'Las sesiones en las que apareció cada ejercicio.' : 'No se registraron series de trabajo.', draw: () => showRanking(ranked) });
     const favoriteRoutine = favoriteRoutines[0];
     const tied = favoriteRoutines.length - 1;
+    const muscles = favoriteRoutine.muscles.join(', ');
     slides.push({
       theme: 'violet', title: 'Tu rutina más repetida.', value: favoriteRoutine.title,
       caption: n(favoriteRoutine.sessions) + (favoriteRoutine.sessions === 1 ? ' sesión' : ' sesiones') +
-        (tied ? ' · Empatada con ' + n(tied) + (tied === 1 ? ' rutina más.' : ' rutinas más.') : ' bajo este nombre en Hevy.')
+        ' · ' + favoriteRoutine.category + '.' + (muscles ? ' Grupos más entrenados: ' + muscles + '.' : '') +
+        (tied ? ' Empatada con ' + n(tied) + (tied === 1 ? ' rutina más.' : ' rutinas más.') : '')
     });
     const legWeeks = s.legWeeks;
     const skipped = n(legWeeks.skipped) + (legWeeks.skipped === 1 ? ' semana' : ' semanas');
     const legCaption = 'De las ' + n(legWeeks.trained) + ' semanas cerradas con entrenamientos y resultado conocido.';
-    if (legWeeks.trained) {
+    if (legWeeks.trained && !legWeeks.pending) {
       slides.push({ theme: 'pink', title: 'Ahora toca ser sincero.', value: '', caption: '' });
       slides.push({
         theme: 'pink', title: '¿Cuántas semanas saltaste pierna?', value: '',
-        caption: 'Piensa en las semanas de lunes a domingo en las que entrenaste. ¿En cuántas faltó una serie de trabajo de pierna? ' +
-          (legWeeks.pending ? 'Solo cuentan las semanas con resultado conocido.' : 'La semana en curso queda fuera.'),
+        caption: 'Piensa en las semanas de lunes a domingo en las que entrenaste. ¿En cuántas faltó una serie de trabajo de pierna? La semana en curso queda fuera.',
         draw: () => showQuiz('pierna', weekOptions(legWeeks.skipped, legWeeks.trained), skipped, legCaption)
       });
     }
     slides.push(
       { theme: 'violet', id: 'leg-calendar', title: 'Tu calendario de pierna.',
-        value: legWeeks.trained ? skipped : legWeeks.pending ? n(legWeeks.pending) + ' por revisar' : '',
-        caption: legWeeks.trained ? 'Entrenaste sin registrar pierna. ' + legCaption : legWeeks.pending
-          ? 'Estas semanas tienen ejercicios sin identificar y aún no entran en el resultado.'
+        value: legWeeks.pending ? n(legWeeks.pending) + ' por revisar' : legWeeks.trained ? skipped : '',
+        caption: legWeeks.pending
+          ? 'Recuento provisional: ' + n(legWeeks.trained - legWeeks.skipped) + ' con pierna y ' + n(legWeeks.skipped) + ' sin pierna confirmadas.'
+          : legWeeks.trained ? 'Entrenaste sin registrar pierna. ' + legCaption
           : 'Todavía no hay semanas cerradas con entrenamientos.',
         draw: () => showWeeks(legWeeks) },
       { theme: 'lime', title: 'Entraste en racha.', value: n(s.streak) + (s.streak === 1 ? ' semana' : ' semanas'), caption: 'Tu mayor racha de semanas consecutivas con entrenamientos registrados.' }

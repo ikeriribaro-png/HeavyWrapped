@@ -114,10 +114,7 @@
     for (const workout of workouts) {
       months[Number(workout.date_day.slice(5, 7)) - 1]++;
       minutes += workout.duration_min;
-      const title = (workout.title || 'Entrenamiento').trim().replace(/\s+/g, ' ');
-      const key = title.normalize('NFKC').toLocaleLowerCase('es');
-      if (!routines.has(key)) routines.set(key, { title, sessions: 0 });
-      routines.get(key).sessions++;
+      const muscleSets = new Map();
       const week = weeks.get(monday(workout.date_day));
       week.active = true;
       const best = new Map();
@@ -127,7 +124,9 @@
         const canonical = window.HevyCore.canonicalExercise(title);
         const manual = classifications.get(title);
         const muscle = manual === quadExtension ? 'Cuádriceps' : manual || set.muscle_group;
-        if (set.reps > 0 || set.duration_seconds > 0 || set.distance_km > 0) {
+        if (window.HevyCore.hasRecordedWork(set)) {
+          const group = window.HevyCore.MUSCLE_ROLLUP_MAP[muscle];
+          if (group !== 'Otro' || !manual) muscleSets.set(group, (muscleSets.get(group) || 0) + 1);
           if (muscle === 'Otro' && !manual) {
             week.unclassified = true;
             unresolved.add(title);
@@ -155,6 +154,15 @@
             loads.set(set.reps, Math.max(loads.get(set.reps) || 0, set.weight_kg));
           }
         }
+      }
+      const category = window.HevyCore.classifyRoutine(muscleSets);
+      const title = (workout.title || 'Entrenamiento').trim().replace(/\s+/g, ' ');
+      const key = JSON.stringify([title.normalize('NFKC').toLocaleLowerCase('es'), category]);
+      if (!routines.has(key)) routines.set(key, { title, category, sessions: 0, muscles: new Map() });
+      const routine = routines.get(key);
+      routine.sessions++;
+      for (const [group, count] of muscleSets) {
+        if (group !== 'Otro') routine.muscles.set(group, (routine.muscles.get(group) || 0) + count);
       }
       for (const [title, loads] of best) {
         const exercise = exercises.get(title);
@@ -197,7 +205,11 @@
       .sort((a, b) => b.percent - a.percent || b.count - a.count || a.group.localeCompare(b.group, 'es'))[0] || null;
     improvements.sort((a, b) => b.percent - a.percent || a.title.localeCompare(b.title, 'es'));
     const routineRanking = [...routines.values()].sort((a, b) => b.sessions - a.sessions || a.title.localeCompare(b.title, 'es'));
-    const favoriteRoutines = routineRanking.filter(routine => routine.sessions === routineRanking[0].sessions);
+    const favoriteRoutines = routineRanking.filter(routine => routine.sessions === routineRanking[0].sessions)
+      .map(({ muscles, ...routine }) => ({
+        ...routine,
+        muscles: [...muscles].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'es')).slice(0, 3).map(([group]) => group)
+      }));
 
     let streak = 0;
     let currentStreak = 0;

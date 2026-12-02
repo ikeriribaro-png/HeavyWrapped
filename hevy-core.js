@@ -217,7 +217,9 @@
     'Full Body',
     'Brazos',
     'Core / Abdomen',
+    'Cardio',
     'General / Otro',
+    'Por clasificar',
   ];
 
   // Round half to even on exact ties (matches Python's round), otherwise nearest.
@@ -278,93 +280,48 @@
     return round(weight * (1 + reps / 30), 1);
   }
 
-  const ROUTINE_TITLE_PATTERNS = [
-    ['Full Body', /\bfull\s*body\b|\bfullbody\b|cuerpo\s+completo|todo\s+el\s+cuerpo/],
-    ['Espalda y Pecho', /espalda\s*(?:y|&|\/|\+|con)\s*pecho|pecho\s*(?:y|&|\/|\+|con)\s*espalda|pechalda|espalcho|back\s*(?:and|&|\/|\+)\s*chest|chest\s*(?:and|&|\/|\+)\s*back/],
-    ['Hombro y Brazos', /hombros?\s*(?:y|&|\/|\+|con)\s*brazos?|brazos?\s*(?:y|&|\/|\+|con)\s*hombros?|shoulders?\s*(?:and|&|\/|\+)\s*arms?|arms?\s*(?:and|&|\/|\+)\s*shoulders?/],
-    ['Legs (Pierna)', /\blegs?\b|\bpiernas?\b|\bpatas?\b|\bcuadris?\b|\blower\b|tren\s+inferior|\bgl[uú]teos?\b|\bfemoral|\bisquios?/],
-    ['Torso', /\btorso\b|\bupper\b|tren\s+superior/],
-    ['Push (Empuje)', /\bpush\b|\bempuje\b/],
-    ['Pull (Tirón)', /\bpull\b|\btir[oó]n\b/],
-    ['Brazos', /\bbrazos?\b|\barms?\b|\bb[ií]ceps\b|\btr[ií]ceps\b/],
-    ['Core / Abdomen', /\babdomen\b|\babs\b|\bcore\b|abdominal/],
-  ];
+  function hasRecordedWork(set) {
+    return set.set_type !== 'warmup' && (set.reps > 0 || set.duration_seconds > 0 || set.distance_km > 0);
+  }
 
-  function detectRoutineCategory(title, sets) {
-    const t = title.toLowerCase();
-    for (const [category, pattern] of ROUTINE_TITLE_PATTERNS) {
-      if (pattern.test(t)) return category;
+  function classifyRoutine(counts) {
+    const count = group => counts.get(group) || 0;
+    const legs = count('Pierna');
+    const chest = count('Pecho');
+    const back = count('Espalda');
+    const shoulders = count('Hombro');
+    const arms = count('Bíceps') + count('Tríceps') + count('Brazos');
+    const push = chest + shoulders + count('Tríceps');
+    const pull = back + count('Bíceps') + count('Brazos');
+    const upper = push + pull;
+    const full = count('Cuerpo completo');
+    const core = count('Abdomen');
+    const cardio = count('Cardio');
+    const known = upper + legs + full + core + cardio + count('Cuello');
+    if (!known || count('Otro') > known) return 'Por clasificar';
+    if (cardio / known >= .6) return 'Cardio';
+    if (core / known >= .6) return 'Core / Abdomen';
+    if (full / known >= .5 || (legs >= 2 && upper >= 2 && legs >= (legs + upper) * .28 && upper >= (legs + upper) * .28)) return 'Full Body';
+    if (legs > upper) return 'Legs (Pierna)';
+    if (upper) {
+      if (shoulders >= 2 && arms >= 2 && chest + back <= 1) return 'Hombro y Brazos';
+      if (arms / upper >= .75) return 'Brazos';
+      if (chest >= 2 && back >= 2 && Math.min(chest, back) / upper >= .22) return 'Espalda y Pecho';
+      if (push / upper >= .68) return 'Push (Empuje)';
+      if (pull / upper >= .68) return 'Pull (Tirón)';
+      return 'Torso';
     }
+    return legs ? 'Legs (Pierna)' : 'General / Otro';
+  }
 
-    const volByMuscle = {};
-    const setsByMuscle = {};
-    for (const s of sets) {
-      const m = MUSCLE_ROLLUP_MAP[s.muscle_group] || s.muscle_group;
-      volByMuscle[m] = (volByMuscle[m] || 0) + s.volume_kg;
-      setsByMuscle[m] = (setsByMuscle[m] || 0) + 1;
+  function detectRoutineCategory(sets) {
+    const counts = new Map();
+    for (const set of sets) {
+      if (!hasRecordedWork(set)) continue;
+      const group = MUSCLE_ROLLUP_MAP[set.muscle_group];
+      counts.set(group, (counts.get(group) || 0) + 1);
     }
-
-    const volPecho = volByMuscle['Pecho'] || 0;
-    const volEspalda = volByMuscle['Espalda'] || 0;
-    const volHombro = volByMuscle['Hombro'] || 0;
-    const volBiceps = volByMuscle['Bíceps'] || 0;
-    const volTriceps = volByMuscle['Tríceps'] || 0;
-    const volLegs = volByMuscle['Pierna'] || 0;
-    const volAbdomen = volByMuscle['Abdomen'] || 0;
-
-    const volArms = volBiceps + volTriceps;
-    const volPush = volPecho + volHombro + volTriceps;
-    const volPull = volEspalda + volBiceps;
-    const volUpper = volPecho + volEspalda + volHombro + volArms;
-    const total = volUpper + volLegs;
-
-    const setsPecho = setsByMuscle['Pecho'] || 0;
-    const setsEspalda = setsByMuscle['Espalda'] || 0;
-    const setsHombro = setsByMuscle['Hombro'] || 0;
-    const setsArms = (setsByMuscle['Bíceps'] || 0) + (setsByMuscle['Tríceps'] || 0);
-    const setsLegs = setsByMuscle['Pierna'] || 0;
-    const setsUpper = setsPecho + setsEspalda + setsHombro + setsArms;
-    const totalSets = setsUpper + setsLegs;
-
-    if (total === 0) {
-      return (volAbdomen > 0 || (setsByMuscle['Abdomen'] || 0) > 0) ? 'Core / Abdomen' : 'General / Otro';
-    }
-
-    if (
-      totalSets > 0 &&
-      setsLegs >= 2 &&
-      (setsPecho >= 2 || setsEspalda >= 2) &&
-      (setsLegs / totalSets >= 0.20) &&
-      (setsUpper / totalSets >= 0.40)
-    ) {
-      return 'Full Body';
-    }
-
-    if (
-      setsPecho >= 2 &&
-      setsEspalda >= 2 &&
-      setsUpper > 0 &&
-      ((setsPecho + setsEspalda) / setsUpper >= 0.40) &&
-      (volPecho + volEspalda > 0) &&
-      (volPecho / (volPecho + volEspalda) >= 0.25) &&
-      (volEspalda / (volPecho + volEspalda) >= 0.25)
-    ) {
-      return 'Espalda y Pecho';
-    }
-
-    if (setsHombro >= 2 && setsArms >= 2 && setsPecho <= 1 && setsEspalda <= 1 && setsLegs <= 2) {
-      return 'Hombro y Brazos';
-    }
-
-    if (volArms / total >= 0.65 && setsPecho <= 1 && setsEspalda <= 1) {
-      return 'Brazos';
-    }
-
-    if (volLegs / total > 0.45) return 'Legs (Pierna)';
-    if (volPush / total > 0.55) return 'Push (Empuje)';
-    if (volPull / total > 0.55) return 'Pull (Tirón)';
-    if (volPush / total > 0.30 && volPull / total > 0.30) return 'Torso';
-    return 'General / Otro';
+    return classifyRoutine(counts);
   }
 
   const add = (obj, key, val, n = 1) => { obj[key] = round((obj[key] || 0) + val, n); };
@@ -503,7 +460,7 @@
         muscle_max_weight: mMaxWeight,
         muscle_sets_direct: mSetsDirect,
         muscle_sets_fractional: mSetsFrac,
-        routine_category: detectRoutineCategory(sess.title, sess.sets),
+        routine_category: detectRoutineCategory(sess.sets),
         sum_orm: round(Object.values(exMaxOrm).reduce((a, b) => a + b, 0), 1),
         prs_achieved: prs,
         pr_count: prs.length,
@@ -589,5 +546,5 @@
     };
   }
 
-  window.HevyCore = { parseCsv, canonicalExercise, EXERCISE_MUSCLE_MAP, EXERCISE_SECONDARY_MUSCLES, ORDERED_MUSCLE_GROUPS, MUSCLE_ROLLUP_MAP, ORDERED_ROUTINES, DEFAULT_BODYWEIGHT_KG, inferBiomechanics, calcBalancedWeight, calc1rm };
+  window.HevyCore = { parseCsv, canonicalExercise, classifyRoutine, hasRecordedWork, EXERCISE_MUSCLE_MAP, EXERCISE_SECONDARY_MUSCLES, ORDERED_MUSCLE_GROUPS, MUSCLE_ROLLUP_MAP, ORDERED_ROUTINES, DEFAULT_BODYWEIGHT_KG, inferBiomechanics, calcBalancedWeight, calc1rm };
 })();
