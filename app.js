@@ -456,10 +456,14 @@
   byId('demo').addEventListener('click', () => open(demoSessions(), true));
   const fullscreenButton = byId('fullscreen');
 
+  const closeFullscreenButton = byId('close-fullscreen');
+
   function updateFullscreen() {
     const active = document.fullscreenElement === experience || experience.classList.contains('expanded');
     fullscreenButton.setAttribute('aria-pressed', String(active));
-    fullscreenButton.textContent = active ? 'Salir de pantalla completa' : 'Pantalla completa';
+    closeFullscreenButton.hidden = !active;
+    if (active) story.focus({ preventScroll: true });
+    else if (document.activeElement === closeFullscreenButton || document.activeElement === story) fullscreenButton.focus();
   }
 
   async function exitFullscreen() {
@@ -469,20 +473,16 @@
   }
 
   fullscreenButton.addEventListener('click', async () => {
-    if (fullscreenButton.getAttribute('aria-pressed') === 'true') {
-      await exitFullscreen();
-      return;
-    }
     try {
-      if (!document.fullscreenEnabled) throw new Error('Fullscreen unavailable');
-      await experience.requestFullscreen();
+      if (document.fullscreenEnabled) await experience.requestFullscreen();
+      else experience.classList.add('expanded');
     } catch {
       experience.classList.add('expanded');
     }
     experience.scrollTop = 0;
     updateFullscreen();
   });
-
+  closeFullscreenButton.addEventListener('click', exitFullscreen);
   document.addEventListener('fullscreenchange', updateFullscreen);
   experience.addEventListener('keydown', event => {
     if (event.key === 'Escape' && experience.classList.contains('expanded')) exitFullscreen();
@@ -499,8 +499,19 @@
   yearSelect.addEventListener('change', changeYear);
   byId('prev').addEventListener('click', () => go(index - 1));
   byId('next').addEventListener('click', () => go((index + 1) % slides.length));
+  function moveStory(direction) {
+    const next = index + direction;
+    if (next >= 0 && next < slides.length) go(next);
+  }
+
+  const interactive = 'button, a, input, select, textarea, [role="button"]';
   let touchStart;
+  let lastSwipe = -Infinity;
   story.addEventListener('touchstart', event => {
+    if (event.touches.length !== 1 || event.target.closest(interactive)) {
+      touchStart = null;
+      return;
+    }
     touchStart = [event.changedTouches[0].clientX, event.changedTouches[0].clientY];
   }, { passive: true });
   story.addEventListener('touchend', event => {
@@ -509,11 +520,20 @@
     const dy = event.changedTouches[0].clientY - touchStart[1];
     touchStart = null;
     if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-    const next = index + (dx < 0 ? 1 : -1);
-    if (next >= 0 && next < slides.length) go(next);
+    lastSwipe = performance.now();
+    moveStory(dx < 0 ? 1 : -1);
   }, { passive: true });
+  story.addEventListener('touchcancel', () => { touchStart = null; });
+  story.addEventListener('click', event => {
+    if (fullscreenButton.getAttribute('aria-pressed') !== 'true' || event.target.closest(interactive) ||
+        performance.now() - lastSwipe < 350 || window.getSelection()?.toString()) return;
+    const bounds = story.getBoundingClientRect();
+    const position = (event.clientX - bounds.left) / bounds.width;
+    if (position < .38) moveStory(-1);
+    else if (position > .62) moveStory(1);
+  });
   story.addEventListener('keydown', event => {
-    if (event.key === 'ArrowLeft' && index > 0) go(index - 1);
-    if (event.key === 'ArrowRight' && index < slides.length - 1) go(index + 1);
+    if (event.key === 'ArrowLeft') moveStory(-1);
+    if (event.key === 'ArrowRight') moveStory(1);
   });
 })();
