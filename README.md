@@ -24,8 +24,12 @@ El CSV se procesa en tu navegador. Puedes usar la web sin cuenta ni clave de API
 
 - **Frecuencia.** Los ejercicios se ordenan por número de sesiones con series de trabajo. Las rutinas se agrupan por el nombre del entrenamiento en Hevy.
 - **Progreso.** Se compara la carga máxima por sesión a las mismas repeticiones, usando las medianas de las primeras tres y las últimas tres sesiones comparables. Para el grupo muscular se toma la mediana de los cambios de sus ejercicios comparables. En básicos se compara la primera y la última sesión al número de repeticiones más registrado.
-- **Semanas sin pierna.** Se cuentan las semanas cerradas de lunes a domingo en las que entrenaste sin registrar una serie de trabajo de pierna. El calendario distingue las semanas sin entrenamientos y la semana en curso.
+- **Semanas sin pierna.** Se cuentan las semanas cerradas de lunes a domingo en las que entrenaste sin registrar una serie de trabajo de pierna. El calendario distingue las semanas sin entrenamientos, la semana en curso y las semanas por clasificar. Las semanas dudosas quedan fuera del quiz hasta revisar sus ejercicios.
 - **Comparación de fuerza.** El mejor 1RM estimado del año, a partir de series de trabajo de 1 a 10 repeticiones, se compara con el nivel intermedio de la comunidad elegida. La referencia es general y no se ajusta por edad ni peso corporal. [Strength Level](https://strengthlevel.com/strength-standards)
+
+## Catálogo de ejercicios
+
+Hevy Wrapped usa las plantillas y los grupos musculares principales del catálogo de Hevy. Reconoce equivalencias habituales en español y reúne las variantes de nombre de una misma plantilla en las métricas por ejercicio. Los nombres que el CSV deja sin identificar se pueden clasificar desde el calendario de pierna. La clasificación solo se usa en el informe abierto. [Biblioteca de ejercicios de Hevy](https://www.hevyapp.com/exercises/)
 
 ## Código y licencia
 

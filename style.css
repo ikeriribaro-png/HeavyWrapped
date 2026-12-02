@@ -242,6 +242,7 @@ body:has(.experience:not([hidden])) main { width: min(100%, 480px); padding: .75
 .weeks span { min-height: 11px; animation: reveal .45s var(--ease) var(--delay, 0s) both; }
 .weeks .legs, .week-legend [data-status="legs"]::before { --mark: var(--accent); --bound: var(--accent); }
 .weeks .skipped, .week-legend [data-status="skipped"]::before { --mark: #ffb987; --bound: #ffb987; }
+.weeks .unknown, .week-legend [data-status="unknown"]::before { --mark: #9adeff; --bound: #9adeff; }
 .weeks .ongoing, .week-legend [data-status="ongoing"]::before { --mark: #ffffff20; --bound: #fff; border-style: dashed; }
 .weeks .untracked, .week-legend [data-status="untracked"]::before { --mark: transparent; --bound: #ffffff18; }
 .week-legend { display: flex; flex-wrap: wrap; gap: .3rem .66rem; margin: .65rem 0 0; padding: 0; list-style: none; color: var(--soft); font-size: .69rem; }
@@ -471,3 +472,15 @@ body:has(.experience:not([hidden])) main { width: min(100%, 480px); padding: .75
 .reference-result dt, .reference-result p, .reference-result a { font-size: .71rem; color: var(--soft); }
 .reference-result dd { margin: .14rem 0 0; font-weight: 750; }
 .reference-result p { margin: .35rem 0; }
+
+
+.exercise-review {
+  padding: .55rem .65rem;
+  border: 1px solid #ffffff36;
+  border-radius: .6rem;
+  color: var(--soft);
+}
+.exercise-review form { display: grid; gap: .55rem; margin-top: .5rem; }
+.exercise-review label { display: grid; gap: .2rem; min-width: 0; overflow-wrap: anywhere; }
+.exercise-review select { width: 100%; font-size: .75rem; }
+.exercise-review button { justify-self: start; font-size: .76rem; }

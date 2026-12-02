@@ -18,13 +18,6 @@
     ['Bicep Curl (Barbell)', ['barbell-curl', 45, 24]]
   ]);
 
-  function catalogMovement(title) {
-    const canonical = window.HevyCore.canonicalExercise(title);
-    if (!canonical) return title;
-    const aliases = window.HevyExerciseCatalog.aliases;
-    return Object.hasOwn(aliases, canonical) ? aliases[canonical] : canonical;
-  }
-
   function median(values) {
     const ordered = [...values].sort((a, b) => a - b);
     const middle = Math.floor(ordered.length / 2);
@@ -82,7 +75,7 @@
     });
   }
 
-  function summarize(sessions, year, today) {
+  function summarize(sessions, year, today, classifications = new Map()) {
     const start = year + '-01-01';
     const end = year + '-12-31';
     const cutoff = today < end ? today : end;
@@ -105,6 +98,7 @@
 
     const months = Array(12).fill(0);
     const exercises = new Map();
+    const unresolved = new Set();
     const routines = new Map();
     const referenceMarks = new Map();
     let sets = 0;
@@ -125,15 +119,22 @@
       const best = new Map();
       for (const set of workout.sets) {
         if (set.set_type === 'warmup') continue;
-        sets++;
-        if (set.reps > 0 || set.duration_seconds > 0 || set.distance_km > 0) {
-          if (set.muscle_group === 'Otro') week.unclassified = true;
-          if (window.HevyCore.MUSCLE_ROLLUP_MAP[set.muscle_group] === 'Pierna') week.legs = true;
-        }
-        volume += Math.max(0, set.weight_kg) * Math.max(0, set.reps);
         const title = set.exercise_title;
-        if (!exercises.has(title)) exercises.set(title, { title, muscle: set.muscle_group, sessions: 0, loads: new Map() });
-        if (!best.has(title)) best.set(title, new Map());
+        const canonical = window.HevyCore.canonicalExercise(title);
+        const manual = classifications.has(title);
+        const muscle = manual ? classifications.get(title) : set.muscle_group;
+        if (set.reps > 0 || set.duration_seconds > 0 || set.distance_km > 0) {
+          if (muscle === 'Otro' && !manual) {
+            week.unclassified = true;
+            unresolved.add(title);
+          }
+          if (window.HevyCore.MUSCLE_ROLLUP_MAP[muscle] === 'Pierna') week.legs = true;
+        }
+        sets++;
+        volume += Math.max(0, set.weight_kg) * Math.max(0, set.reps);
+        const exerciseKey = canonical || title;
+        if (!exercises.has(exerciseKey)) exercises.set(exerciseKey, { title, muscle, sessions: 0, loads: new Map() });
+        if (!best.has(exerciseKey)) best.set(exerciseKey, new Map());
         if (set.weight_kg > 0 && set.reps > 0) {
           weightedSets++;
           if (set.reps <= 5) lowRepSets++;
@@ -141,13 +142,12 @@
             record = { title, weight: set.weight_kg, reps: set.reps };
           }
           if (set.reps <= 10) {
-            const canonical = catalogMovement(title);
             if (strengthReferences.has(canonical) && set.estimated_1rm > (referenceMarks.get(canonical)?.estimate || 0)) {
               referenceMarks.set(canonical, { title, estimate: set.estimated_1rm, weight: set.weight_kg, reps: set.reps });
             }
           }
           if (set.reps <= 12) {
-            const loads = best.get(title);
+            const loads = best.get(exerciseKey);
             loads.set(set.reps, Math.max(loads.get(set.reps) || 0, set.weight_kg));
           }
         }
@@ -164,7 +164,7 @@
 
     const ranked = [...exercises.values()].sort((a, b) => b.sessions - a.sessions || a.title.localeCompare(b.title, 'es'));
     const improvements = [];
-    const changesByMovement = new Map();
+    const groupChanges = new Map();
     for (const { title, muscle, loads } of ranked) {
       let best = null;
       let mostRecorded = null;
@@ -183,14 +183,10 @@
       }
       if (best) improvements.push(best);
       if (mostRecorded?.group && !['Otro', 'Cardio', 'Cuerpo completo'].includes(mostRecorded.group)) {
-        const movement = catalogMovement(title);
-        if (mostRecorded.count > (changesByMovement.get(movement)?.count || 0)) changesByMovement.set(movement, mostRecorded);
+        const { group, percent } = mostRecorded;
+        if (!groupChanges.has(group)) groupChanges.set(group, []);
+        groupChanges.get(group).push(percent);
       }
-    }
-    const groupChanges = new Map();
-    for (const { group, percent } of changesByMovement.values()) {
-      if (!groupChanges.has(group)) groupChanges.set(group, []);
-      groupChanges.get(group).push(percent);
     }
     const bestGroup = [...groupChanges].map(([group, values]) => ({ group, percent: median(values), count: values.length }))
       .filter(item => item.percent > 0)
@@ -206,7 +202,7 @@
       streak = Math.max(streak, currentStreak);
     }
     const calendar = [...weeks.values()].map(({ date, tracked, complete, active, legs, unclassified }) => {
-      const status = !tracked ? 'untracked' : !complete ? 'ongoing' : legs ? 'legs' : active ? 'skipped' : 'rest';
+      const status = !tracked ? 'untracked' : !complete ? 'ongoing' : legs ? 'legs' : unclassified ? 'unknown' : active ? 'skipped' : 'rest';
       return { date, status, legs, unclassified };
     });
     const legWeeks = {
@@ -214,7 +210,8 @@
       skipped: calendar.filter(w => w.status === 'skipped').length,
       trained: calendar.filter(w => w.status === 'skipped' || w.status === 'legs').length,
       rest: calendar.filter(w => w.status === 'rest').length,
-      unclassified: calendar.filter(w => w.status === 'skipped' && w.unclassified).length
+      pending: calendar.filter(w => w.status === 'unknown').length,
+      unresolved: [...unresolved].sort((a, b) => a.localeCompare(b, 'es'))
     };
     let personality = ['En exploración', 'Cada entrenamiento cuenta. Este es el comienzo de tu historia.'];
     if (workouts.length >= 5) {

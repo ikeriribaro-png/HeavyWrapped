@@ -19,40 +19,34 @@
   }
 
   function normalizeExerciseTitle(title) {
-    return title.normalize('NFKC').toLowerCase().replace(/[‐-―−]/g, '-').replace(/\s+/g, ' ').trim();
+    return title.normalize('NFKD').toLowerCase().replace(/\p{M}/gu, '')
+      .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   }
 
-  const SPANISH_EXERCISES = new Map([
-    ['bench press', 'Bench Press (Barbell)'],
-    ['squat', 'Squat (Barbell)'],
-    ['deadlift', 'Deadlift (Barbell)'],
-    ['peso muerto', 'Deadlift (Barbell)'],
-    ['peso muerto (barra)', 'Deadlift (Barbell)'],
-    ['peso muerto con barra', 'Deadlift (Barbell)'],
-    ['press banca', 'Bench Press (Barbell)'],
-    ['press de banca con barra', 'Bench Press (Barbell)'],
-    ['sentadilla', 'Squat (Barbell)'],
-    ['sentadilla (barra)', 'Squat (Barbell)'],
-    ['sentadilla con barra', 'Squat (Barbell)'],
-    ['prensa de piernas', 'Leg Press (Machine)'],
-    ['prensa de piernas (máquina)', 'Leg Press (Machine)'],
-    ['extensión de piernas', 'Leg Extension (Machine)'],
-    ['curl femoral sentado', 'Seated Leg Curl (Machine)'],
-    ['peso muerto rumano (barra)', 'Romanian Deadlift (Barbell)'],
-    ['press de banca', 'Bench Press (Barbell)'],
-    ['press de banca (barra)', 'Bench Press (Barbell)'],
-    ['jalón al pecho', 'Lat Pulldown (Cable)']
-  ]);
   const EXERCISE_TITLES = new Map(Object.keys(EXERCISE_MUSCLE_MAP).map(title => [normalizeExerciseTitle(title), title]));
+  for (const [title, names] of Object.entries(window.HevyExerciseCatalog.localized)) {
+    for (const name of names) {
+      const key = normalizeExerciseTitle(name);
+      if (!EXERCISE_TITLES.has(key)) EXERCISE_TITLES.set(key, title);
+    }
+  }
 
   function canonicalExercise(title) {
-    const normalized = normalizeExerciseTitle(title);
-    return EXERCISE_TITLES.get(normalized) || SPANISH_EXERCISES.get(normalized);
+    const match = EXERCISE_TITLES.get(normalizeExerciseTitle(title));
+    return Object.hasOwn(aliases, match) ? aliases[match] : match;
   }
 
+  // These names identify the main muscle, but do not identify the equipment or variant.
+  const MUSCLE_ONLY = new Map(Object.entries(window.HevyExerciseCatalog.muscleOnlyAliases)
+    .flatMap(([title, names]) => names.map(name => [normalizeExerciseTitle(name), title])));
+
   function exerciseMuscles(title) {
-    const match = canonicalExercise(title);
-    return [EXERCISE_MUSCLE_MAP[match] || 'Otro', EXERCISE_SECONDARY_MUSCLES[match] || []];
+    const exact = canonicalExercise(title);
+    if (!exact) {
+      const match = MUSCLE_ONLY.get(normalizeExerciseTitle(title));
+      return [EXERCISE_MUSCLE_MAP[match] || 'Otro', []];
+    }
+    return [EXERCISE_MUSCLE_MAP[exact], EXERCISE_SECONDARY_MUSCLES[exact]];
   }
 
   const MONTHS = {"ene": 1, "feb": 2, "mar": 3, "abr": 4, "may": 5, "jun": 6, "jul": 7, "ago": 8, "sep": 9, "sept": 9, "oct": 10, "nov": 11, "dic": 12, "jan": 1, "apr": 4, "aug": 8, "dec": 12};

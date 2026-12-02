@@ -19,6 +19,7 @@
   let strengthCohort;
 
   const basicYears = new Map();
+  const classifications = new Map();
   const answers = new Map();
   const correctAnswers = new Set();
 
@@ -49,9 +50,9 @@
     visual.append(list);
   }
 
-  function showWeeks({ calendar, rest, unclassified }) {
+  function showWeeks({ calendar, rest, pending, unresolved }) {
     const labels = {
-      legs: 'Con pierna', skipped: 'Entrenaste sin pierna', rest: 'Sin entrenamientos',
+      legs: 'Con pierna', skipped: 'Entrenaste sin pierna', unknown: 'Por clasificar', rest: 'Sin entrenamientos',
       ongoing: 'En curso', untracked: 'Antes del primer registro'
     };
     const grid = element('div');
@@ -81,11 +82,49 @@
       note.className = 'legend';
       visual.append(note);
     }
-    if (unclassified) {
-      const note = element('p', 'Hay ejercicios sin clasificar en ' + (unclassified === 1 ? '1 semana del recuento.' : n(unclassified) + ' semanas del recuento.'));
+    if (pending) {
+      const note = element('p', pending === 1
+        ? '1 semana queda pendiente hasta identificar sus ejercicios.'
+        : n(pending) + ' semanas quedan pendientes hasta identificar sus ejercicios.');
       note.className = 'legend';
       visual.append(note);
     }
+    if (unresolved.length) showExerciseReview(unresolved);
+  }
+
+  function showExerciseReview(titles) {
+    const details = element('details');
+    details.className = 'exercise-review';
+    details.append(element('summary', 'Clasificar ejercicios (' + n(titles.length) + ')'));
+    const form = element('form');
+    const groups = Object.keys(window.HevyCore.MUSCLE_ROLLUP_MAP);
+    const fields = new Map();
+    for (const title of titles) {
+      const label = element('label');
+      const select = element('select');
+      select.setAttribute('aria-label', title);
+      for (const group of ['', ...groups]) {
+        const option = element('option', group === 'Otro' ? 'Otro, sin trabajo de pierna' : group || 'Elegir músculo principal');
+        option.value = group;
+        select.append(option);
+      }
+      fields.set(title, select);
+      label.append(element('span', title), select);
+      form.append(label);
+    }
+    const save = element('button', 'Actualizar resultados');
+    save.type = 'submit';
+    save.className = 'primary';
+    form.append(save);
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      if (![...fields.values()].some(select => select.value)) return;
+      for (const [title, select] of fields) if (select.value) classifications.set(title, select.value);
+      changeYear('leg-calendar');
+      story.focus();
+    });
+    details.append(form);
+    visual.append(details);
   }
 
   function showRanking(ranked) {
@@ -385,19 +424,21 @@
     });
     const legWeeks = s.legWeeks;
     const skipped = n(legWeeks.skipped) + (legWeeks.skipped === 1 ? ' semana' : ' semanas');
-    const legCaption = legWeeks.trained === 1
-      ? 'De la única semana cerrada en la que entrenaste.'
-      : 'De las ' + n(legWeeks.trained) + ' semanas cerradas en las que entrenaste.';
+    const legCaption = 'De las ' + n(legWeeks.trained) + ' semanas cerradas con entrenamientos y resultado conocido.';
     if (legWeeks.trained) {
       slides.push({
         theme: 'pink', title: '¿Cuántas semanas saltaste pierna?', value: '',
-        caption: 'Piensa en las semanas de lunes a domingo en las que entrenaste. ¿En cuántas faltó una serie de trabajo de pierna? La semana en curso queda fuera.',
+        caption: 'Piensa en las semanas de lunes a domingo en las que entrenaste. ¿En cuántas faltó una serie de trabajo de pierna? ' +
+          (legWeeks.pending ? 'Solo cuentan las semanas con resultado conocido.' : 'La semana en curso queda fuera.'),
         draw: () => showQuiz('pierna', weekOptions(legWeeks.skipped, legWeeks.trained), skipped, legCaption)
       });
     }
     slides.push(
-      { theme: 'violet', title: 'Tu calendario de pierna.', value: legWeeks.trained ? skipped : '',
-        caption: legWeeks.trained ? 'Entrenaste sin registrar pierna. ' + legCaption : 'Todavía no hay semanas cerradas con entrenamientos.',
+      { theme: 'violet', id: 'leg-calendar', title: 'Tu calendario de pierna.',
+        value: legWeeks.trained ? skipped : legWeeks.pending ? n(legWeeks.pending) + ' por revisar' : '',
+        caption: legWeeks.trained ? 'Entrenaste sin registrar pierna. ' + legCaption : legWeeks.pending
+          ? 'Estas semanas tienen ejercicios sin identificar y aún no entran en el resultado.'
+          : 'Todavía no hay semanas cerradas con entrenamientos.',
         draw: () => showWeeks(legWeeks) },
       { theme: 'lime', title: 'Entraste en racha.', value: n(s.streak) + (s.streak === 1 ? ' semana' : ' semanas'), caption: 'Tu mayor racha de semanas consecutivas con entrenamientos registrados.' }
     );
@@ -538,11 +579,11 @@
   byId('jump-basics').addEventListener('click', () => jumpTo('basics'));
   byId('jump-share').addEventListener('click', () => jumpTo('share'));
 
-  function changeYear() {
+  function changeYear(target = null) {
     clearTransition();
     answers.clear();
     correctAnswers.clear();
-    slides = buildSlides(window.HevyWrapped.summarize(sessions, yearSelect.value, cutoff));
+    slides = buildSlides(window.HevyWrapped.summarize(sessions, yearSelect.value, cutoff, classifications));
     byId('jump-basics').hidden = !slides.some(slide => slide.basic);
     const progress = byId('progress');
     progress.replaceChildren();
@@ -553,7 +594,7 @@
       button.addEventListener('click', () => go(i));
       progress.append(button);
     });
-    index = 0;
+    index = Math.max(0, slides.findIndex(slide => slide.id === target));
     render();
   }
 
@@ -563,6 +604,7 @@
     const years = [...new Set(sessions.map(s => s.date_day.slice(0, 4)))].sort().reverse();
     if (!years.length) throw new Error('El CSV no contiene entrenamientos con fechas válidas hasta hoy.');
     basicYears.clear();
+    classifications.clear();
     const byYear = new Map(years.map(year => [year, []]));
     for (const session of sessions) byYear.get(session.date_day.slice(0, 4)).push(session);
     for (const [year, workouts] of byYear) {
@@ -678,7 +720,7 @@
     landing.hidden = false;
     byId('import').focus();
   });
-  yearSelect.addEventListener('change', changeYear);
+  yearSelect.addEventListener('change', () => changeYear());
   byId('prev').addEventListener('click', () => go(index - 1));
   byId('next').addEventListener('click', () => go((index + 1) % slides.length));
   function moveStory(direction) {
@@ -686,7 +728,7 @@
     if (next >= 0 && next < slides.length) go(next);
   }
 
-  const interactive = 'button, a, input, select, textarea, [role="button"]';
+  const interactive = 'button, a, input, select, textarea, summary, [role="button"]';
   let touchStart;
   let lastSwipe = -Infinity;
   storyFrame.addEventListener('touchstart', event => {
