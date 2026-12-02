@@ -8,6 +8,7 @@
   const experience = byId('experience');
   const story = byId('story');
   const storyFrame = story.parentElement;
+  const storyContent = story.querySelector('.story-content');
   const visual = byId('visual');
   const yearSelect = byId('year');
   const file = byId('file');
@@ -352,6 +353,7 @@
     }
     byId('chapter').textContent = 'HEVY WRAPPED / ' + yearSelect.value + ' / ' + (index + 1) + ' DE ' + slides.length;
     byId('headline').textContent = slide.title;
+    byId('headline').hidden = Boolean(slide.share);
     revealValue(slide);
     byId('caption').textContent = slide.caption;
     visual.replaceChildren();
@@ -368,42 +370,62 @@
   }
 
   function clearTransition() {
-    storyFrame.querySelector('.story-outgoing')?.remove();
-    story.getAnimations().forEach(animation => animation.cancel());
+    story.querySelectorAll('.story-content-ghost').forEach(node => node.remove());
+    storyContent.getAnimations().forEach(animation => animation.cancel());
+  }
+
+  function captureContent() {
+    const currentStyle = getComputedStyle(storyContent);
+    const opacity = Number(currentStyle.opacity);
+    const bounds = storyContent.getBoundingClientRect();
+    if (opacity < .12) return { bounds };
+    const scene = story.getBoundingClientRect();
+    const ghost = storyContent.cloneNode(true);
+    ghost.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
+    ghost.classList.add('story-content-ghost');
+    ghost.inert = true;
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.style.top = bounds.top - scene.top - story.clientTop + 'px';
+    ghost.style.left = bounds.left - scene.left - story.clientLeft + 'px';
+    ghost.style.width = bounds.width + 'px';
+    for (const property of ['--accent', '--soft', '--surface', '--shadow']) {
+      ghost.style.setProperty(property, currentStyle.getPropertyValue(property));
+    }
+    const value = ghost.querySelector('.value');
+    value.style.fontSize = getComputedStyle(byId('value')).fontSize;
+    const canvas = storyContent.querySelector('canvas');
+    if (canvas) ghost.querySelector('canvas').getContext('2d').drawImage(canvas, 0, 0);
+    story.append(ghost);
+    return { bounds, ghost, opacity };
   }
 
   function go(to) {
     if (to === index) return;
-    const direction = Math.sign(to - index);
-    clearTransition();
-    if (!reducedMotion.matches) {
-      const outgoing = story.cloneNode(true);
-      outgoing.removeAttribute('id');
-      outgoing.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
-      outgoing.classList.add('story-outgoing');
-      outgoing.inert = true;
-      outgoing.setAttribute('aria-hidden', 'true');
-      outgoing.style.height = story.offsetHeight + 'px';
-      const canvas = story.querySelector('canvas');
-      if (canvas) outgoing.querySelector('canvas').getContext('2d').drawImage(canvas, 0, 0);
-      story.after(outgoing);
-      const leave = outgoing.animate([
-        { opacity: 1, transform: 'translateX(0) scale(1)' },
-        { opacity: 0, transform: 'translateX(' + direction * -26 + '%) scale(.96)' }
-      ], { duration: 410, easing: 'cubic-bezier(.36,.03,.24,1)', fill: 'both' });
-      leave.onfinish = () => outgoing.remove();
-    }
+    const motion = !reducedMotion.matches;
+    const previous = motion ? captureContent() : undefined;
+    storyContent.getAnimations().forEach(animation => animation.cancel());
 
     index = to;
     render(true);
     window.scrollTo(0, 0);
     experience.scrollTop = 0;
-    if (!reducedMotion.matches) {
-      story.animate([
-        { transform: 'translateX(' + direction * 38 + '%) scale(1.025)' },
-        { transform: 'translateX(0) scale(1)' }
-      ], { duration: 545, easing: 'cubic-bezier(.22,1,.32,1)' });
+    if (!previous) return;
+
+    const current = storyContent.getBoundingClientRect();
+    const offset = Math.max(-55, Math.min(55, previous.bounds.top - current.top));
+    const easing = 'cubic-bezier(.27,.7,.25,1)';
+    if (previous.ghost) {
+      const dissolve = previous.ghost.animate([
+        { opacity: previous.opacity, transform: 'translateY(0)' },
+        { opacity: 0, transform: 'translateY(' + -offset * .45 + 'px)' }
+      ], { duration: 310, easing, fill: 'both' });
+      dissolve.onfinish = () => previous.ghost.remove();
     }
+    storyContent.animate([
+      { opacity: 0, transform: 'translateY(' + offset + 'px)' },
+      { opacity: .46, offset: .37 },
+      { opacity: 1, transform: 'translateY(0)' }
+    ], { duration: 520, easing, fill: 'backwards' });
   }
 
   function jumpTo(id) {

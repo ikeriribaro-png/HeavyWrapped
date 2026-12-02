@@ -114,6 +114,27 @@ body:has(.experience:not([hidden])) main { width: min(100%, 480px); padding: .75
 .controls { margin-top: .8rem; }
 .controls > button { flex: 1; }
 
+@property --surface {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #183825;
+}
+@property --shadow {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #0b1c16;
+}
+@property --accent {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ddff88;
+}
+@property --soft {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #c4d6c3;
+}
+
 .story {
   --surface: #183825;
   --shadow: #0b1c16;
@@ -127,20 +148,28 @@ body:has(.experience:not([hidden])) main { width: min(100%, 480px); padding: .75
   align-items: center;
   width: 100%;
   aspect-ratio: 9 / 16;
-  padding: clamp(1.15rem, 5vw, 2.1rem);
+  padding: 3.65rem clamp(1.15rem, 5vw, 2.1rem) clamp(1.15rem, 5vw, 2.1rem);
   border: 1px solid #ffffff34;
   border-radius: 1.45rem;
   background: radial-gradient(ellipse at 90% 0%, var(--surface), var(--shadow) 87%);
   color: var(--ink);
   touch-action: pan-y;
   container-type: inline-size;
+  transition: --surface .8s var(--ease), --shadow .8s var(--ease), --accent .7s ease, --soft .7s ease;
 }
 .story[data-theme="violet"] { --surface: #43366b; --shadow: #1b1431; --accent: #e6ccff; --soft: #e0d2f3; }
 .story[data-theme="blue"] { --surface: #164a56; --shadow: #071d27; --accent: #a9fcf1; --soft: #c2e5e8; }
 .story[data-theme="orange"] { --surface: #5e3421; --shadow: #2b1915; --accent: #ffd08d; --soft: #f3d9c6; }
 .story[data-theme="pink"] { --surface: #6a3147; --shadow: #2b1729; --accent: #ffc1d3; --soft: #f8d7e2; }
 .story-content { position: relative; width: 100%; min-width: 0; }
-.story .eyebrow { color: var(--accent); margin-bottom: 1.22rem; }
+.story .story-chapter {
+  position: absolute;
+  top: 1.3rem;
+  left: clamp(1.15rem, 5vw, 2.1rem);
+  margin: 0;
+  color: var(--accent);
+  transition: opacity .4s ease;
+}
 .story h1 { font-size: clamp(2.65rem, 15cqi, 5.2rem); max-width: 14ch; overflow-wrap: anywhere; }
 .story .value {
   color: var(--accent);
@@ -157,7 +186,19 @@ body:has(.experience:not([hidden])) main { width: min(100%, 480px); padding: .75
 .story[data-layout="hero"] .value { font-size: clamp(3.1rem, 23cqi, 7.7rem); }
 .story .value[data-long] { font-size: clamp(2.6rem, 15cqi, 5.2rem); }
 
-.story-art { position: absolute; z-index: -1; width: min(120%, 650px); aspect-ratio: 1; top: -19%; right: -40%; color: var(--accent); opacity: .23; pointer-events: none; }
+.story-art {
+  position: absolute;
+  z-index: -1;
+  width: min(120%, 650px);
+  aspect-ratio: 1;
+  top: -19%;
+  right: -40%;
+  color: var(--accent);
+  opacity: .23;
+  pointer-events: none;
+  transform: translate(0, 0) rotate(0deg) scale(1);
+  transition: transform 1.05s var(--ease), opacity .65s ease;
+}
 .story-art i {
   position: absolute;
   inset: 8%;
@@ -167,8 +208,8 @@ body:has(.experience:not([hidden])) main { width: min(100%, 480px); padding: .75
 }
 .story-art i:nth-child(2) { inset: 20%; opacity: .66; }
 .story-art i:nth-child(3) { inset: 32%; opacity: .42; }
-.story[data-chapter="1"] .story-art { transform: rotate(62deg); top: -23%; right: -27%; }
-.story[data-chapter="2"] .story-art { right: -48%; top: -7%; transform: rotate(-32deg); }
+.story[data-chapter="1"] .story-art { transform: translate(-12%, -8%) rotate(54deg) scale(1.1); }
+.story[data-chapter="2"] .story-art { transform: translate(5%, 17%) rotate(-24deg) scale(.93); }
 .story::before {
   content: '';
   position: absolute;
@@ -276,8 +317,8 @@ body:has(.experience:not([hidden])) main { width: min(100%, 480px); padding: .75
 .lift-result { color: var(--lift-color); font: 800 clamp(2.4rem, 17cqi, 5.2rem)/.9 var(--display); margin: .65rem 0 0; animation: reveal .72s var(--ease) 1.46s both; }
 
 .share-story { padding: 0; display: block; }
-.share-story .story-content > :not(.story-visual), .share-story .story-art { display: none; }
-.share-story canvas { width: 100%; height: auto; display: block; }
+.share-story :is(.story-art, .story-chapter) { opacity: 0; }
+.story-visual > canvas { width: 100%; height: auto; display: block; }
 #share-panel { margin: .9rem 0; }
 #share-panel p { margin: .45rem 0; font-size: .8rem; color: var(--muted); }
 #share-status:empty { display: none; }
@@ -323,14 +364,19 @@ body:has(.experience:not([hidden])) main { width: min(100%, 480px); padding: .75
   user-select: none;
   border: 0;
   border-radius: 0;
-  padding: calc(max(.65rem, env(safe-area-inset-top)) + 4rem)
+  padding: calc(max(.65rem, env(safe-area-inset-top)) + 5.3rem)
     max(clamp(1.15rem, 5vw, 3rem), env(safe-area-inset-right))
     max(1.5rem, env(safe-area-inset-bottom))
     max(clamp(1.15rem, 5vw, 3rem), env(safe-area-inset-left));
 }
+.experience:is(:fullscreen, .expanded) .story-chapter {
+  top: calc(max(.65rem, env(safe-area-inset-top)) + 2.55rem);
+  left: max(clamp(1.15rem, 5vw, 3rem), env(safe-area-inset-left));
+  max-width: calc(100% - 5rem);
+}
 .experience:is(:fullscreen, .expanded) .story-content { max-width: 470px; margin-inline: auto; }
-.experience:is(:fullscreen, .expanded) .share-story { display: grid; place-items: center; padding: 0; background: #121b16; }
-.experience:is(:fullscreen, .expanded) .share-story canvas { width: min(100vw, 56.25dvh); margin-inline: auto; }
+.experience:is(:fullscreen, .expanded) .share-story { display: grid; place-items: center; padding: 0; }
+.experience:is(:fullscreen, .expanded) .story-visual > canvas { width: min(100vw, 56.25dvh); margin-inline: auto; }
 .experience:is(:fullscreen, .expanded) #share-panel {
   position: fixed;
   z-index: 3;
@@ -347,13 +393,13 @@ body:has(.experience:not([hidden])) main { width: min(100%, 480px); padding: .75
 
 .story-frame { position: relative; overflow: clip; border-radius: 1.45rem; }
 .experience:is(:fullscreen, .expanded) .story-frame { border-radius: 0; }
-.story-frame .story-outgoing {
+.story .story-content-ghost {
   position: absolute;
   z-index: 1;
-  inset: 0 auto auto 0;
+  margin: 0;
   pointer-events: none;
 }
-.story-outgoing *, .story-outgoing *::before, .story-outgoing *::after { animation: none !important; }
+.story-content-ghost *, .story-content-ghost *::before, .story-content-ghost *::after { animation: none !important; }
 
 @media (max-width: 720px) {
   .site-header { min-height: 62px; }
