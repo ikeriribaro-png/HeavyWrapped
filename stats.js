@@ -3,6 +3,10 @@
   const weekMs = 7 * dayMs;
   const dateMs = day => Date.parse(day + 'T00:00:00Z');
 
+  const legMuscles = new Set(['Gemelos', 'Isquiotibiales', 'Glúteos', 'Abductores', 'Aductores']);
+  const quadExtension = 'Leg Extension (Machine)';
+  const legExtensions = new Set([quadExtension, 'Single Leg Extensions']);
+
   // Published Strength Level community references in kg, captured 2026-12-02.
   // Titles use the Hevy catalog; each slug links to the corresponding reference.
   const strengthReferences = new Map([
@@ -121,14 +125,14 @@
         if (set.set_type === 'warmup') continue;
         const title = set.exercise_title;
         const canonical = window.HevyCore.canonicalExercise(title);
-        const manual = classifications.has(title);
-        const muscle = manual ? classifications.get(title) : set.muscle_group;
+        const manual = classifications.get(title);
+        const muscle = manual === quadExtension ? 'Cuádriceps' : manual || set.muscle_group;
         if (set.reps > 0 || set.duration_seconds > 0 || set.distance_km > 0) {
           if (muscle === 'Otro' && !manual) {
             week.unclassified = true;
             unresolved.add(title);
           }
-          if (window.HevyCore.MUSCLE_ROLLUP_MAP[muscle] === 'Pierna') week.legs = true;
+          if (legMuscles.has(muscle) || legExtensions.has(canonical) || manual === quadExtension) week.legs = true;
         }
         sets++;
         volume += Math.max(0, set.weight_kg) * Math.max(0, set.reps);
@@ -238,5 +242,5 @@
     };
   }
 
-  window.HevyWrapped = { summarize, basicProgress };
+  window.HevyWrapped = { summarize, basicProgress, quadExtension };
 })();

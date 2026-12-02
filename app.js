@@ -75,7 +75,9 @@
       item.dataset.status = status;
       legend.append(item);
     }
-    visual.append(grid, legend);
+    const rule = element('p', 'Cuenta la extensión de cuádriceps y el trabajo principal de gemelos, isquiotibiales, glúteos, abductores o aductores.');
+    rule.className = 'legend';
+    visual.append(grid, legend, rule);
     if (rest) {
       const details = rest === 1 ? 'Quedó fuera 1 semana sin entrenamientos.' : 'Quedaron fuera ' + n(rest) + ' semanas sin entrenamientos.';
       const note = element('p', details);
@@ -97,14 +99,16 @@
     details.className = 'exercise-review';
     details.append(element('summary', 'Clasificar ejercicios (' + n(titles.length) + ')'));
     const form = element('form');
-    const groups = Object.keys(window.HevyCore.MUSCLE_ROLLUP_MAP);
+    const groups = [window.HevyWrapped.quadExtension, ...Object.keys(window.HevyCore.MUSCLE_ROLLUP_MAP)];
     const fields = new Map();
     for (const title of titles) {
       const label = element('label');
       const select = element('select');
       select.setAttribute('aria-label', title);
       for (const group of ['', ...groups]) {
-        const option = element('option', group === 'Otro' ? 'Otro, sin trabajo de pierna' : group || 'Elegir músculo principal');
+        const label = group === window.HevyWrapped.quadExtension ? 'Extensión de cuádriceps' :
+          group === 'Otro' ? 'Otro, sin trabajo de pierna' : group || 'Elegir músculo principal';
+        const option = element('option', label);
         option.value = group;
         select.append(option);
       }
