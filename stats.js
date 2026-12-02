@@ -57,6 +57,7 @@
 
     const months = Array(12).fill(0);
     const exercises = new Map();
+    const routines = new Map();
     let sets = 0;
     let minutes = 0;
     let volume = 0;
@@ -68,6 +69,10 @@
     for (const workout of workouts) {
       months[Number(workout.date_day.slice(5, 7)) - 1]++;
       minutes += workout.duration_min;
+      const title = (workout.title || 'Entrenamiento').trim().replace(/\s+/g, ' ');
+      const key = title.normalize('NFKC').toLocaleLowerCase('es');
+      if (!routines.has(key)) routines.set(key, { title, sessions: 0 });
+      routines.get(key).sessions++;
       const week = weeks.get(monday(workout.date_day));
       week.active = true;
       const day = days.get(workout.date_day) || { legs: false };
@@ -109,18 +114,23 @@
 
     const ranked = [...exercises.values()].sort((a, b) => b.sessions - a.sessions || a.title.localeCompare(b.title, 'es'));
     const median = values => [...values].sort((a, b) => a - b)[1];
-    let improvement = null;
+    const improvements = [];
     for (const { title, loads } of ranked) {
+      let best = null;
       for (const [reps, weights] of loads) {
         if (weights.length < 6) continue;
         const baseline = median(weights.slice(0, 3));
         const latest = median(weights.slice(-3));
         const percent = (latest / baseline - 1) * 100;
-        if (percent > 0 && (!improvement || percent > improvement.percent)) {
-          improvement = { title, baseline, latest, percent, reps };
+        if (percent > 0 && (!best || percent > best.percent)) {
+          best = { title, baseline, latest, percent, reps };
         }
       }
+      if (best) improvements.push(best);
     }
+    improvements.sort((a, b) => b.percent - a.percent || a.title.localeCompare(b.title, 'es'));
+    const routineRanking = [...routines.values()].sort((a, b) => b.sessions - a.sessions || a.title.localeCompare(b.title, 'es'));
+    const favoriteRoutines = routineRanking.filter(routine => routine.sessions === routineRanking[0].sessions);
 
     let streak = 0;
     let currentStreak = 0;
@@ -146,7 +156,7 @@
     }
     return {
       year, cutoff, workouts: workouts.length, minutes, sets, volume, unknown, months,
-      basics: basicProgress(workouts), ranked: ranked.slice(0, 5), improvement, streak, calendar, record, personality, withoutLegDays, dayCount: days.size,
+      basics: basicProgress(workouts), ranked: ranked.slice(0, 5), improvements: improvements.slice(0, 3), favoriteRoutines, streak, calendar, record, personality, withoutLegDays, dayCount: days.size,
       withoutLegs: calendar.filter(w => !w.legs).length,
       activeWithoutLegs: calendar.filter(w => w.active && !w.legs).length
     };

@@ -105,17 +105,18 @@
     update();
   }
 
-  function showLoads({ baseline, latest, reps }) {
-    const comparison = element('div');
-    comparison.className = 'comparison';
-    [['Antes', baseline], ['Después', latest]].forEach(([label, weight]) => {
-      const item = element('div');
-      item.append(element('span', label), element('strong', n(weight) + ' kg'));
-      comparison.append(item);
+  function showProgressRanking(improvements) {
+    const list = element('ol');
+    list.className = 'lift-list progress-ranking';
+    improvements.forEach(({ title, baseline, latest, reps, percent }, i) => {
+      const row = element('li');
+      const heading = element('div');
+      heading.className = 'progress-ranking-heading';
+      heading.append(element('b', String(i + 1).padStart(2, '0')), element('span', title), element('b', '+' + n(percent) + ' %'));
+      row.append(heading, element('strong', n(baseline) + ' → ' + n(latest) + ' kg'), element('small', 'A ' + reps + ' reps'));
+      list.append(row);
     });
-    const details = element('p', 'A ' + reps + ' reps · Medianas de tus 3 primeras y 3 últimas sesiones comparables.');
-    details.className = 'legend';
-    visual.append(comparison, details);
+    visual.append(list);
   }
 
   function dayOptions(answer, max) {
@@ -204,7 +205,7 @@
   }
 
   function buildSlides(s) {
-    const { improvement, record, ranked } = s;
+    const { improvements, record, ranked, favoriteRoutines } = s;
     const favorite = ranked[0];
     const date = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
       .format(new Date(s.cutoff + 'T00:00:00Z'));
@@ -212,10 +213,10 @@
     const slides = [
       { theme: 'violet', title: 'El año que levantaste.', value: s.year, caption: 'Tu historia de entrenamiento, hasta el ' + date + '.' },
       { theme: 'lime', title: 'Volviste por más.', value: n(s.workouts), caption: 'Entrenamientos registrados · ' + n(s.minutes / 60) + ' horas en total.', draw: () => showMonths(s.months) },
-      { theme: 'blue', title: 'Pasaste al siguiente nivel.', value: improvement ? '+' + n(improvement.percent) + ' %' : 'Por descubrir', caption: improvement
-        ? improvement.title + ' fue el ejercicio en el que más aumentaste la carga a las mismas repeticiones.'
-        : 'No encontramos una subida comparable. Para comparar cargas hacen falta al menos seis sesiones del mismo ejercicio con series del mismo número de repeticiones (entre 1 y 12).',
-      draw: improvement ? () => showLoads(improvement) : undefined }
+      { theme: 'blue', title: 'Tus mayores progresos.', value: '', caption: improvements.length
+        ? 'Tus mayores subidas porcentuales de carga. Cada fila compara las primeras tres y las últimas tres sesiones a las mismas repeticiones.'
+        : 'No encontramos una subida comparable. Se necesitan seis sesiones del mismo ejercicio con el mismo número de repeticiones (entre 1 y 12).',
+      draw: improvements.length ? () => showProgressRanking(improvements) : undefined }
     ];
     if (s.basics.length) slides.push({
       theme: 'blue', id: 'basics', title: 'Tus básicos.', value: '', caption: 'De la primera a la última sesión comparable, a las mismas repeticiones.',
@@ -227,6 +228,13 @@
       slides.push({ theme: 'pink', title: '¿Cuál fue tu favorito?', value: '', caption: 'Adivina qué ejercicio apareció en más entrenamientos.', draw: () => showQuiz('favorito', names, favorite.title, 'Lo hiciste en ' + n(favorite.sessions) + ' sesiones.') });
     }
     slides.push({ theme: 'orange', title: 'Tus más repetidos.', value: ranked.length ? 'Top ' + ranked.length : '', caption: ranked.length ? 'Las sesiones en las que apareció cada ejercicio.' : 'No se registraron series de trabajo.', draw: () => showRanking(ranked) });
+    const favoriteRoutine = favoriteRoutines[0];
+    const tied = favoriteRoutines.length - 1;
+    slides.push({
+      theme: 'violet', title: 'Tu rutina más repetida.', value: favoriteRoutine.title,
+      caption: n(favoriteRoutine.sessions) + (favoriteRoutine.sessions === 1 ? ' sesión' : ' sesiones') +
+        (tied ? ' · Empatada con ' + n(tied) + (tied === 1 ? ' rutina más.' : ' rutinas más.') : ' bajo este nombre en Hevy.')
+    });
     slides.push(
       { theme: 'pink', title: '¿Y el día de pierna?', value: '', caption: '¿Cuántos días entrenaste sin registrar una serie de pierna?' + unclassified,
         draw: () => showQuiz('pierna', dayOptions(s.withoutLegDays, s.dayCount), String(s.withoutLegDays), 'De ' + n(s.dayCount) + ' días en los que entrenaste, ' + n(s.withoutLegDays) + ' fueron sin pierna.') },
@@ -358,6 +366,7 @@
       for (let offset = 0; offset < 3; offset++) {
         const date = new Date(Date.UTC(2025, 0, 1 + week * 7 + offset));
         if (date.getUTCFullYear() !== 2025) continue;
+        const routine = offset === 2 ? 'Cuerpo completo' : 'Fuerza y volumen';
         const day = date.getUTCDate() + ' ' + months[date.getUTCMonth()] + ' 2025';
         const exercises = [week % 3 || offset < 2 ? 'Bench Press (Barbell)' : 'Squat (Barbell)', 'Lat Pulldown (Cable)'];
         if (offset === 0) exercises.push('Cable Fly Crossovers');
@@ -365,7 +374,7 @@
         if (offset === 1 && week % 4 !== 0) exercises.push('Leg Press (Machine)');
         exercises.forEach((name, i) => {
           for (let set = 0; set < 3; set++) {
-            rows.push('Entrenamiento,"' + day + ', 18:00","' + day + ', 18:55",' + name + ',normal,' + (35 + i * 10 + Math.floor(week / (i + 2))) + ',8');
+            rows.push(routine + ',"' + day + ', 18:00","' + day + ', 18:55",' + name + ',normal,' + (35 + i * 10 + Math.floor(week / (i + 2))) + ',8');
           }
         });
       }

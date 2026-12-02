@@ -257,3 +257,7 @@ body:has(.experience:not([hidden])) main { max-width: 470px; }
   border-color: #b5faff;
   font-size: .75rem;
 }
+.progress-ranking { list-style: none; }
+.progress-ranking-heading { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .48rem; align-items: baseline; }
+.progress-ranking-heading span { overflow-wrap: anywhere; }
+.progress-ranking-heading b { font-size: .75rem; white-space: nowrap; }
