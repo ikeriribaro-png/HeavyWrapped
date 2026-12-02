@@ -88,7 +88,7 @@
     if (!workouts.length) return null;
 
     const weeks = new Map();
-    const firstTrackedWeek = monday(sessions.some(workout => workout.date_day <= start) ? start : workouts[0].date_day);
+    const firstTrackedWeek = monday(workouts[0].date_day);
     const yearEnd = dateMs(end) + dayMs;
     const todayStart = dateMs(today);
     for (let week = monday(start); week <= monday(cutoff); week += weekMs) {

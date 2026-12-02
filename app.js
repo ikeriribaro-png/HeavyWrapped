@@ -12,14 +12,14 @@
   const visual = byId('visual');
   const yearSelect = byId('year');
   const file = byId('file');
-  let sessions = [];
+  const sessionsByYear = new Map();
   let cutoff;
   let index = 0;
   let slides = [];
   let strengthCohort;
 
   const basicYears = new Map();
-  const classifications = new Map();
+  const classificationsByYear = new Map();
   const answers = new Map();
   const correctAnswers = new Set();
 
@@ -123,7 +123,10 @@
     form.addEventListener('submit', event => {
       event.preventDefault();
       if (![...fields.values()].some(select => select.value)) return;
-      for (const [title, select] of fields) if (select.value) classifications.set(title, select.value);
+      const year = yearSelect.value;
+      if (!classificationsByYear.has(year)) classificationsByYear.set(year, new Map());
+      const corrections = classificationsByYear.get(year);
+      for (const [title, select] of fields) if (select.value) corrections.set(title, select.value);
       changeYear('leg-calendar');
       story.focus();
     });
@@ -380,8 +383,11 @@
     const missing = workouts - timedWorkouts;
     let punchline;
     if (minutes < 600) punchline = '¿Has ido al gym? Igual fuiste cuando estaba cerrado.';
-    else if (minutes < 6000) punchline = '¿Mucha cháchara? El gym es para entrenar, no para socializar.';
-    else punchline = 'A este paso te dan las llaves del gym. Al salir, apaga la luz.';
+    else if (minutes < 2000) punchline = 'Entraste, hiciste tus series y te fuiste. Ni tiempo para el cotilleo.';
+    else if (minutes < 5000) punchline = '¿Mucha cháchara? El gym es para entrenar, no para socializar.';
+    else if (minutes < 10000) punchline = 'Tu playlist ya necesita una segunda temporada.';
+    else if (minutes < 20000) punchline = 'A este paso te dan las llaves del gym. Al salir, apaga la luz.';
+    else punchline = '¿Entrenas ahí o ya pagas alquiler?';
 
     return {
       ...slide, value: n(minutes) + unit, count: minutes, unit,
@@ -624,7 +630,8 @@
     clearTransition();
     answers.clear();
     correctAnswers.clear();
-    slides = buildSlides(window.HevyWrapped.summarize(sessions, yearSelect.value, cutoff, classifications));
+    const year = yearSelect.value;
+    slides = buildSlides(window.HevyWrapped.summarize(sessionsByYear.get(year), year, cutoff, classificationsByYear.get(year)));
     byId('jump-basics').hidden = !slides.some(slide => slide.basic);
     const progress = byId('progress');
     progress.replaceChildren();
@@ -641,14 +648,19 @@
 
   function open(data, demo = false) {
     cutoff = demo ? '2025-12-31' : dayFormat.format(new Date());
-    sessions = data.filter(s => s.date_day <= cutoff);
-    const years = [...new Set(sessions.map(s => s.date_day.slice(0, 4)))].sort().reverse();
+    sessionsByYear.clear();
+    for (const session of data) {
+      if (session.date_day > cutoff) continue;
+      const year = session.date_day.slice(0, 4);
+      if (!sessionsByYear.has(year)) sessionsByYear.set(year, []);
+      sessionsByYear.get(year).push(session);
+    }
+    const years = [...sessionsByYear.keys()].sort().reverse();
     if (!years.length) throw new Error('El CSV no contiene entrenamientos con fechas válidas hasta hoy.');
     basicYears.clear();
-    classifications.clear();
-    const byYear = new Map(years.map(year => [year, []]));
-    for (const session of sessions) byYear.get(session.date_day.slice(0, 4)).push(session);
-    for (const [year, workouts] of byYear) {
+    classificationsByYear.clear();
+    for (const year of years) {
+      const workouts = sessionsByYear.get(year);
       for (const { label } of window.HevyWrapped.basicProgress(workouts)) {
         if (!basicYears.has(label)) basicYears.set(label, []);
         basicYears.get(label).push(year);
@@ -755,7 +767,8 @@
   byId('restart').addEventListener('click', async () => {
     clearTransition();
     await exitFullscreen();
-    sessions = [];
+    sessionsByYear.clear();
+    classificationsByYear.clear();
     slides = [];
     experience.hidden = true;
     landing.hidden = false;

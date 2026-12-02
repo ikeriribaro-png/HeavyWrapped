@@ -29,7 +29,7 @@ El CSV se procesa en tu navegador. Puedes usar la web sin cuenta ni clave de API
 
 ## Catálogo de ejercicios
 
-Hevy Wrapped usa las plantillas y los grupos musculares principales del catálogo de Hevy. Reconoce equivalencias habituales en español y reúne las variantes de nombre de una misma plantilla en las métricas por ejercicio. Los nombres que el CSV deja sin identificar se pueden clasificar desde el calendario de pierna. La clasificación solo se usa en el informe abierto. [Biblioteca de ejercicios de Hevy](https://www.hevyapp.com/exercises/)
+Hevy Wrapped usa las plantillas y los grupos musculares principales del catálogo de Hevy. Reconoce equivalencias habituales en español y reúne las variantes de nombre de una misma plantilla en las métricas por ejercicio. Los nombres que el CSV deja sin identificar se pueden clasificar desde el calendario de pierna. Cada clasificación manual se aplica al año seleccionado del informe abierto. [Biblioteca de ejercicios de Hevy](https://www.hevyapp.com/exercises/)
 
 ## Código y licencia
 
