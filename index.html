@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Convierte tu exportación de Hevy en un resumen anual interactivo y privado.">
+  <meta name="theme-color" content="#19161f">
+  <title>Hevy Wrapped</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="exercise-catalog.js"></script>
+  <script defer src="hevy-core.js"></script>
+  <script defer src="stats.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="./" aria-label="Hevy Wrapped, inicio"><span aria-hidden="true">✦</span> HEVY WRAPPED</a>
+  </header>
+  <main>
+    <section id="landing" class="landing">
+      <div class="intro">
+        <p class="eyebrow">TU RESUMEN ANUAL DE ENTRENAMIENTO</p>
+        <h1>Tu año<br> <em>en series.</em></h1>
+        <p class="description">La racha más larga, el ejercicio en el que más progresaste y esa cuenta pendiente con el día de pierna.</p>
+        <div class="actions">
+          <button type="button" class="primary" id="import">Importar CSV <span aria-hidden="true">↗</span></button>
+          <button type="button" class="secondary" id="demo">Ver demo</button>
+        </div>
+        <input type="file" id="file" accept=".csv,text/csv" hidden>
+        <p id="status" role="status"></p>
+        <details>
+          <summary>¿Dónde está mi CSV?</summary>
+          <p>En Hevy, ve a Perfil → Ajustes → Exportar e importar datos → Exportar entrenamientos. El archivo se procesa en tu navegador.</p>
+        </details>
+      </div>
+      <div class="poster" aria-hidden="true">
+        <div class="poster-grid"></div>
+        <span class="poster-top">HEVY / ANUARIO</span>
+        <div class="plates"><i></i><i></i><i></i></div>
+        <span class="poster-bottom">✦</span>
+      </div>
+    </section>
+    <section id="experience" class="experience" hidden aria-label="Historias de Hevy Wrapped">
+      <div class="toolbar">
+        <button id="restart" class="secondary" type="button">← Inicio</button>
+        <p id="source"></p>
+        <label>Año <select id="year"></select></label>
+      </div>
+      <nav id="progress" class="progress" aria-label="Historias"></nav>
+      <article id="story" class="story" tabindex="-1" aria-labelledby="headline">
+        <div class="story-content">
+          <p class="eyebrow" id="chapter"></p>
+          <h1 id="headline"></h1>
+          <p class="value" id="value"></p>
+          <p id="caption" class="caption"></p>
+          <div id="visual"></div>
+        </div>
+        <div class="story-mark" aria-hidden="true">✷</div>
+      </article>
+      <div class="controls">
+        <button type="button" id="prev" class="secondary">← Anterior</button>
+        <button type="button" id="next" class="primary">Siguiente →</button>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
