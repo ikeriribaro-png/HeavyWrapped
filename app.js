@@ -162,8 +162,7 @@
         else if (options[i] === selected) button.dataset.result = 'incorrect';
       });
       feedback.textContent = (selected === correct ? '¡Acertaste! ' : 'Casi. ') + explanation;
-      byId('value').textContent = correct;
-      byId('value').toggleAttribute('data-long', correct.length > 10);
+      revealValue({ value: correct });
     }
     options.forEach(option => {
       const button = element('button', option);
@@ -500,22 +499,58 @@
 
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
+  function revealHeadline(headline, title) {
+    headline.replaceChildren();
+    let position = 0;
+    for (const fragment of title.split(/(\s+)/)) {
+      if (!fragment) continue;
+      if (/^\s+$/.test(fragment)) {
+        headline.append(fragment);
+        continue;
+      }
+      const word = element('span', fragment);
+      word.className = 'story-word';
+      word.style.setProperty('--word-delay', Math.min(position++, 11) * 34 + 'ms');
+      headline.append(word);
+    }
+  }
+
   function revealValue(slide) {
     const value = byId('value');
-    value.textContent = slide.value;
-    value.toggleAttribute('data-long', slide.value.length > 10 && slide.count === undefined);
-    if (reducedMotion.matches || slide.count === undefined) return;
-    const finalText = element('span', slide.value);
-    finalText.className = 'sr-only';
-    const counter = element('span', '0' + (slide.unit || ''));
-    counter.setAttribute('aria-hidden', 'true');
-    value.replaceChildren(finalText, counter);
-    const start = performance.now() + 150;
+    value.replaceChildren();
+    const numeric = slide.count !== undefined;
+    value.toggleAttribute('data-numeric', numeric);
+    value.toggleAttribute('data-long', slide.value.length > 10 && !numeric);
+    if (!slide.value) return;
+
+    if (!numeric) {
+      const phrase = element('span', slide.value);
+      phrase.className = 'story-stat';
+      value.append(phrase);
+      return;
+    }
+
+    const readout = element('span', slide.value);
+    readout.className = 'sr-only';
+    const display = element('span');
+    display.className = 'story-stat story-stat-number';
+    display.setAttribute('aria-hidden', 'true');
+    const counter = element('span', reducedMotion.matches ? n(slide.count) : '0');
+    counter.className = 'story-digits';
+    display.append(counter);
+    if (slide.unit) {
+      const unit = element('span', slide.unit.trim());
+      unit.className = 'story-unit';
+      display.append(unit);
+    }
+    value.append(readout, display);
+    if (reducedMotion.matches) return;
+    const start = performance.now() + 210;
     function frame(time) {
       if (!counter.isConnected) return;
-      const progress = Math.max(0, Math.min(1, (time - start) / 760));
+      const progress = reducedMotion.matches ? 1 : Math.max(0, Math.min(1, (time - start) / 760));
       const amount = slide.count * (1 - (1 - progress) ** 3);
-      counter.textContent = progress === 1 ? slide.value : n(Math.round(amount)) + (slide.unit || '');
+      counter.textContent = progress === 1 ? n(slide.count) : n(Math.round(amount));
       if (progress < 1) requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
@@ -542,10 +577,14 @@
       byId('share-status').textContent = 'Quiz · ' + correctAnswers.size + ' de ' + answers.size + ' acertadas';
     }
     byId('chapter').textContent = 'HEVY WRAPPED / ' + yearSelect.value + ' / ' + (index + 1) + ' DE ' + slides.length;
-    byId('headline').textContent = slide.title;
-    byId('headline').hidden = Boolean(slide.share);
+    const headline = byId('headline');
+    headline.hidden = Boolean(slide.share);
+    if (slide.share) headline.textContent = slide.title;
+    else revealHeadline(headline, slide.title);
     revealValue(slide);
-    byId('caption').textContent = slide.caption;
+    const caption = byId('caption');
+    caption.replaceChildren();
+    if (slide.caption) caption.append(element('span', slide.caption));
     visual.replaceChildren();
     slide.draw?.();
 
@@ -612,10 +651,10 @@
       dissolve.onfinish = () => previous.ghost.remove();
     }
     storyContent.animate([
-      { opacity: 0, transform: 'translateY(' + offset + 'px)' },
-      { opacity: .46, offset: .37 },
+      { opacity: .14, transform: 'translateY(' + offset + 'px)' },
+      { opacity: .65, offset: .38 },
       { opacity: 1, transform: 'translateY(0)' }
-    ], { duration: 520, easing, fill: 'backwards' });
+    ], { duration: 460, easing, fill: 'backwards' });
   }
 
   function jumpTo(id) {
