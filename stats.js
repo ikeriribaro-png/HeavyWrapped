@@ -50,9 +50,16 @@
     if (!workouts.length) return null;
 
     const weeks = new Map();
-    const first = monday(start);
-    for (let week = first; week <= monday(cutoff); week += weekMs) {
-      weeks.set(week, { date: new Date(week).toISOString().slice(0, 10), active: false, legs: false });
+    const firstTrackedWeek = monday(sessions.some(workout => workout.date_day <= start) ? start : workouts[0].date_day);
+    const yearEnd = dateMs(end) + dayMs;
+    const todayStart = dateMs(today);
+    for (let week = monday(start); week <= monday(cutoff); week += weekMs) {
+      weeks.set(week, {
+        date: new Date(week).toISOString().slice(0, 10),
+        tracked: week >= firstTrackedWeek,
+        complete: Math.min(week + weekMs, yearEnd) <= todayStart,
+        active: false, legs: false, unclassified: false
+      });
     }
 
     const months = Array(12).fill(0);
@@ -61,7 +68,6 @@
     let sets = 0;
     let minutes = 0;
     let volume = 0;
-    let unknown = 0;
     let lowRepSets = 0;
     let weightedSets = 0;
     let record = null;
@@ -78,9 +84,9 @@
       for (const set of workout.sets) {
         if (set.set_type === 'warmup') continue;
         sets++;
-        if (set.muscle_group === 'Otro') unknown++;
-        if (window.HevyCore.MUSCLE_ROLLUP_MAP[set.muscle_group] === 'Pierna') {
-          week.legs = true;
+        if (set.reps > 0 || set.duration_seconds > 0 || set.distance_km > 0) {
+          if (set.muscle_group === 'Otro') week.unclassified = true;
+          if (window.HevyCore.MUSCLE_ROLLUP_MAP[set.muscle_group] === 'Pierna') week.legs = true;
         }
         volume += Math.max(0, set.weight_kg) * Math.max(0, set.reps);
         const title = set.exercise_title;
@@ -134,7 +140,17 @@
       currentStreak = active ? currentStreak + 1 : 0;
       streak = Math.max(streak, currentStreak);
     }
-    const calendar = [...weeks.values()];
+    const calendar = [...weeks.values()].map(({ date, tracked, complete, active, legs, unclassified }) => {
+      const status = !tracked ? 'untracked' : !complete ? 'ongoing' : legs ? 'legs' : active ? 'skipped' : 'rest';
+      return { date, status, legs, unclassified };
+    });
+    const legWeeks = {
+      calendar,
+      skipped: calendar.filter(w => w.status === 'skipped').length,
+      trained: calendar.filter(w => w.status === 'skipped' || w.status === 'legs').length,
+      rest: calendar.filter(w => w.status === 'rest').length,
+      unclassified: calendar.filter(w => w.status === 'skipped' && w.unclassified).length
+    };
     let personality = ['En exploración', 'Cada entrenamiento cuenta. Este es el comienzo de tu historia.'];
     if (workouts.length >= 5) {
       if (weightedSets >= 20 && lowRepSets / weightedSets >= .5) {
@@ -150,10 +166,8 @@
       }
     }
     return {
-      year, cutoff, workouts: workouts.length, minutes, sets, volume, unknown, months,
-      basics: basicProgress(workouts), ranked: ranked.slice(0, 5), improvements: improvements.slice(0, 3), favoriteRoutines, streak, calendar, record, personality,
-      withoutLegs: calendar.filter(w => !w.legs).length,
-      activeWithoutLegs: calendar.filter(w => w.active && !w.legs).length
+      year, cutoff, workouts: workouts.length, minutes, sets, volume, months,
+      basics: basicProgress(workouts), ranked: ranked.slice(0, 5), improvements: improvements.slice(0, 3), favoriteRoutines, streak, legWeeks, record, personality
     };
   }
 

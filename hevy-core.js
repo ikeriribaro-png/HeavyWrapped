@@ -384,7 +384,8 @@
       ['fin', 'end_time'], ['hora de fin', 'end_time'], ['fecha de fin', 'end_time'],
       ['ejercicio', 'exercise_title'], ['nombre del ejercicio', 'exercise_title'],
       ['tipo de serie', 'set_type'], ['peso (kg)', 'weight_kg'], ['peso_kg', 'weight_kg'],
-      ['repeticiones', 'reps']
+      ['repeticiones', 'reps'], ['duración (s)', 'duration_seconds'],
+      ['duración (segundos)', 'duration_seconds'], ['distancia (km)', 'distance_km']
     ]);
     const header = table[0].map(h => {
       const key = h.trim().toLowerCase();
@@ -446,6 +447,8 @@
         set_type: ['calentamiento', 'aproximación'].includes(type) ? 'warmup' : type || 'normal',
         weight_kg: w,
         reps,
+        duration_seconds: Number(get(row, 'duration_seconds').replace(',', '.')) || 0,
+        distance_km: Number(get(row, 'distance_km').replace(',', '.')) || 0,
         volume_kg: round(w * reps, 1),
         estimated_1rm: calc1rm(w, reps),
         rpe: get(row, 'rpe'),

@@ -232,9 +232,21 @@ body:has(.experience:not([hidden])) main { width: min(100%, 480px); padding: .75
 @keyframes grow-x { from { transform: scaleX(0); } }
 @keyframes reveal { from { opacity: 0; transform: translateY(13px); } }
 .weeks { display: grid; grid-template-columns: repeat(13, 1fr); gap: .23rem; max-width: 405px; }
-.weeks span { min-height: 10px; border: 1px solid var(--soft); border-radius: 2px; opacity: .4; animation: reveal .45s var(--ease) var(--delay, 0s) both; }
-.weeks .trained { opacity: 1; }
-.weeks .legs { opacity: 1; background: var(--accent); border-color: var(--accent); }
+.weeks span, .week-legend li::before {
+  --mark: #ffffff10;
+  --bound: #ffffff35;
+  background: var(--mark);
+  border: 1px solid var(--bound);
+  border-radius: 2px;
+}
+.weeks span { min-height: 11px; animation: reveal .45s var(--ease) var(--delay, 0s) both; }
+.weeks .legs, .week-legend [data-status="legs"]::before { --mark: var(--accent); --bound: var(--accent); }
+.weeks .skipped, .week-legend [data-status="skipped"]::before { --mark: #ffb987; --bound: #ffb987; }
+.weeks .ongoing, .week-legend [data-status="ongoing"]::before { --mark: #ffffff20; --bound: #fff; border-style: dashed; }
+.weeks .untracked, .week-legend [data-status="untracked"]::before { --mark: transparent; --bound: #ffffff18; }
+.week-legend { display: flex; flex-wrap: wrap; gap: .3rem .66rem; margin: .65rem 0 0; padding: 0; list-style: none; color: var(--soft); font-size: .69rem; }
+.week-legend li { display: flex; align-items: center; gap: .25rem; }
+.week-legend li::before { content: ''; width: .56rem; height: .56rem; }
 .legend { font-size: .72rem; color: var(--soft); margin: .65rem 0 0; }
 .ranking, .lift-list { display: grid; gap: .42rem; list-style: none; padding: 0; margin: 1rem 0 0; }
 .ranking li, .lift-list li {

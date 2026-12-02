@@ -48,20 +48,43 @@
     visual.append(list);
   }
 
-  function showWeeks(calendar) {
+  function showWeeks({ calendar, rest, unclassified }) {
+    const labels = {
+      legs: 'Con pierna', skipped: 'Entrenaste sin pierna', rest: 'Sin entrenamientos',
+      ongoing: 'En curso', untracked: 'Antes del primer registro'
+    };
     const grid = element('div');
     grid.className = 'weeks';
     grid.setAttribute('aria-hidden', 'true');
     for (const [i, week] of calendar.entries()) {
       const cell = element('span');
       cell.style.setProperty('--delay', 75 + i * 9 + 'ms');
-      cell.className = week.legs ? 'legs' : week.active ? 'trained' : '';
-      cell.title = 'Semana del ' + week.date + ' · ' + (week.legs ? 'Con pierna' : week.active ? 'Sin pierna' : 'Sin entrenar');
+      cell.className = week.status;
+      const date = week.date.split('-').reverse().join('/');
+      cell.title = 'Semana del ' + date + ' · ' + labels[week.status] +
+        (week.status === 'ongoing' && week.legs ? ' · Pierna ya registrada' : '');
       grid.append(cell);
     }
-    const legend = element('p', 'Relleno: con pierna · Borde oscuro: sin pierna · Borde tenue: sin entrenar');
-    legend.className = 'legend';
+    const legend = element('ul');
+    legend.className = 'week-legend';
+    for (const status of Object.keys(labels)) {
+      if (!calendar.some(week => week.status === status)) continue;
+      const item = element('li', labels[status]);
+      item.dataset.status = status;
+      legend.append(item);
+    }
     visual.append(grid, legend);
+    if (rest) {
+      const details = rest === 1 ? 'Quedó fuera 1 semana sin entrenamientos.' : 'Quedaron fuera ' + n(rest) + ' semanas sin entrenamientos.';
+      const note = element('p', details);
+      note.className = 'legend';
+      visual.append(note);
+    }
+    if (unclassified) {
+      const note = element('p', 'Hay ejercicios sin clasificar en ' + (unclassified === 1 ? '1 semana del recuento.' : n(unclassified) + ' semanas del recuento.'));
+      note.className = 'legend';
+      visual.append(note);
+    }
   }
 
   function showRanking(ranked) {
@@ -255,7 +278,6 @@
     const favorite = ranked[0];
     const date = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
       .format(new Date(s.cutoff + 'T00:00:00Z'));
-    const unclassified = s.unknown ? ' Hay ' + n(s.unknown) + ' series cuyo grupo muscular no se pudo determinar.' : '';
     const slides = [
       { theme: 'violet', title: 'El año que levantaste.', value: s.year, caption: 'Tu historia de entrenamiento, hasta el ' + date + '.' },
       { theme: 'lime', title: 'Volviste por más.', value: n(s.workouts), count: s.workouts, caption: 'Entrenamientos registrados · ' + n(s.minutes / 60) + ' horas en total.', draw: () => showMonths(s.months) },
@@ -290,13 +312,22 @@
       caption: n(favoriteRoutine.sessions) + (favoriteRoutine.sessions === 1 ? ' sesión' : ' sesiones') +
         (tied ? ' · Empatada con ' + n(tied) + (tied === 1 ? ' rutina más.' : ' rutinas más.') : ' bajo este nombre en Hevy.')
     });
+    const legWeeks = s.legWeeks;
+    const skipped = n(legWeeks.skipped) + (legWeeks.skipped === 1 ? ' semana' : ' semanas');
+    const legCaption = legWeeks.trained === 1
+      ? 'De la única semana cerrada en la que entrenaste.'
+      : 'De las ' + n(legWeeks.trained) + ' semanas cerradas en las que entrenaste.';
+    if (legWeeks.trained) {
+      slides.push({
+        theme: 'pink', title: '¿Cuántas semanas saltaste pierna?', value: '',
+        caption: 'Piensa en las semanas de lunes a domingo en las que entrenaste. ¿En cuántas faltó una serie de trabajo de pierna? La semana en curso queda fuera.',
+        draw: () => showQuiz('pierna', weekOptions(legWeeks.skipped, legWeeks.trained), skipped, legCaption)
+      });
+    }
     slides.push(
-      { theme: 'pink', title: '¿Cuántas semanas saltaste pierna?', value: '',
-        caption: 'Adivina cuántas semanas del año llevas sin una serie de pierna registrada. También cuentan las semanas en las que no entrenaste.' + unclassified,
-        draw: () => showQuiz('pierna', weekOptions(s.withoutLegs, s.calendar.length),
-          n(s.withoutLegs) + (s.withoutLegs === 1 ? ' semana' : ' semanas'),
-          'Semanas sin pierna de las ' + n(s.calendar.length) + ' analizadas. En ' + n(s.activeWithoutLegs) + ' de ellas sí entrenaste.') },
-      { theme: 'violet', title: 'Tu calendario de pierna.', value: n(s.withoutLegs) + ' semanas', caption: 'Sin pierna registrada. En ' + n(s.activeWithoutLegs) + ' de ellas sí entrenaste.', draw: () => showWeeks(s.calendar) },
+      { theme: 'violet', title: 'Tu calendario de pierna.', value: legWeeks.trained ? skipped : '',
+        caption: legWeeks.trained ? 'Entrenaste sin registrar pierna. ' + legCaption : 'Todavía no hay semanas cerradas con entrenamientos.',
+        draw: () => showWeeks(legWeeks) },
       { theme: 'lime', title: 'Entraste en racha.', value: n(s.streak) + (s.streak === 1 ? ' semana' : ' semanas'), caption: 'Tu mayor racha de semanas consecutivas con entrenamientos registrados.' }
     );
     if (record) slides.push({ theme: 'blue', title: 'Tu carga más alta.', value: n(record.weight) + ' kg', count: record.weight, unit: ' kg', caption: record.title + ' · ' + n(record.reps) + ' repeticiones en tu serie más pesada.' });
