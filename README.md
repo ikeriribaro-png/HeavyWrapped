@@ -1,71 +1,32 @@
 # Hevy Wrapped
 
-Tu año de entrenamiento en historias animadas. Importa tu propia exportación de
-Hevy, elige el año y recorre el resumen con los botones, las flechas del teclado
-o un gesto horizontal en el móvil. La demo usa datos ficticios.
+Hevy Wrapped convierte una exportación de entrenamientos de Hevy en un resumen anual interactivo. Explora tu progresión, pon a prueba cuánto recuerdas de tu año y crea una tarjeta para compartir.
 
-## Importación
+[Crear mi Wrapped o probar la demo](https://ikeriribaro-png.github.io/HeavyWrapped/)
 
-En Hevy, abre **Perfil → Ajustes → Exportar e importar datos** y exporta tus
-entrenamientos. En el Wrapped, pulsa **Importar CSV**. Se aceptan las fechas de
-Hevy con meses en español e inglés, formatos día/mes/año e ISO local, archivos
-separados por coma o punto y coma y varios encabezados localizados. El catálogo
-incluye equivalencias para nombres habituales en español; los que no reconoce
-aparecen como «Otro» en el cálculo por músculos.
+## Cómo usarlo
 
-El CSV se procesa en el navegador. La aplicación no necesita una cuenta, un
-servidor ni una clave de Hevy y no transmite ni almacena el archivo.
+1. En Hevy, abre **Perfil → Ajustes → Exportar e importar datos** y exporta tus entrenamientos.
+2. En la web, pulsa **Importar CSV** y selecciona el archivo. También puedes probar **Ver demo** con datos ficticios.
+3. Recorre las historias tocando los lados de la pantalla o deslizando en móvil. En ordenador puedes usar los botones o las flechas del teclado. El selector de año permite consultar otros años del archivo.
+4. En la última historia, descarga el resumen como **PNG de 1080 × 1920** para Instagram Stories o como **PDF** para guardarlo o enviarlo.
 
-## Cómo se calculan las historias
+El CSV se procesa en tu navegador. Puedes usar la web sin cuenta ni clave de API. La aplicación no sube ni guarda tu archivo.
 
-- **Progreso.** Se compara la mediana de la carga máxima por sesión entre las
-  primeras tres y las últimas tres sesiones comparables. Los dos bloques usan
-  el mismo ejercicio y número de repeticiones (de 1 a 12).
-- **Top 5.** Los ejercicios se ordenan por número de sesiones con series de trabajo.
-- **Pierna.** El quiz cuenta las semanas cerradas (de lunes a domingo) con algún
-  entrenamiento pero sin series de trabajo registradas de un músculo principal
-  de pierna. Se excluyen calentamientos, series vacías, semanas sin actividad y
-  la semana en curso. El calendario distingue esas semanas y las anteriores al
-  primer registro. Para años pasados, el recuento se cierra el 31 de diciembre.
-- **Personalidad.** El perfil usa proporción de series con carga de pocas
-  repeticiones, series por sesión, racha semanal o variedad de ejercicios.
-- **Volumen y carga.** El volumen suma peso por repeticiones. La serie más pesada
-  muestra el mayor peso registrado que tiene al menos una repetición.
-- **Año en curso.** El resumen se corta en la fecha local de hoy.
+## Qué incluye
 
-## Publicación
+- **Resumen del año.** Entrenamientos, volumen, racha, rutina más repetida y personalidad de gimnasio.
+- **Rankings y preguntas.** Tus cinco ejercicios más frecuentes, tus tres mayores subidas de carga y retos para adivinar tu ejercicio favorito y las semanas que saltaste pierna.
+- **Progresión en básicos.** Una historia para banca, sentadilla y peso muerto convencional con barra cuando hay registros.
+- **Grupo muscular y referencia de fuerza.** Qué grupo mejoró más y en qué ejercicio con barra quedas mejor situado frente a una referencia de la comunidad de Strength Level.
 
-Es un sitio estático. Para publicarlo con GitHub Pages, usa la raíz de la rama
-`main` como fuente en **Settings → Pages**.
+## Cómo se calculan las métricas
 
-El lector de CSV y el catálogo proceden de [HevyAnalytics](https://github.com/ikeriribaro-png/HevyAnalytics)
-y se distribuyen bajo la licencia MIT incluida.
+- **Frecuencia.** Los ejercicios se ordenan por número de sesiones con series de trabajo. Las rutinas se agrupan por el nombre del entrenamiento en Hevy.
+- **Progreso.** Se compara la carga máxima por sesión a las mismas repeticiones, usando las medianas de las primeras tres y las últimas tres sesiones comparables. Para el grupo muscular se toma la mediana de los cambios de sus ejercicios comparables. En básicos se compara la primera y la última sesión al número de repeticiones más registrado.
+- **Semanas sin pierna.** Se cuentan las semanas cerradas de lunes a domingo en las que entrenaste sin registrar una serie de trabajo de pierna. El calendario distingue las semanas sin entrenamientos y la semana en curso.
+- **Comparación de fuerza.** El mejor 1RM estimado del año, a partir de series de trabajo de 1 a 10 repeticiones, se compara con el nivel intermedio de la comunidad elegida. La referencia es general y no se ajusta por edad ni peso corporal. [Strength Level](https://strengthlevel.com/strength-standards)
 
-## Rankings y rutina
+## Código y licencia
 
-La historia de progreso muestra hasta tres ejercicios distintos, ordenados por
-aumento porcentual de carga. La rutina más repetida se calcula a partir del
-título de cada entrenamiento en Hevy.
-
-El grupo muscular con más progreso se ordena por la mediana de los cambios
-de sus ejercicios comparables. Para cada ejercicio se usa el número de
-repeticiones con más sesiones comparables y se incluyen estancamientos y bajadas.
-
-La comparación con la media solo usa ejercicios con una referencia publicada por
-[Strength Level](https://strengthlevel.com/strength-standards). La tarjeta compara
-el mejor 1RM estimado del año, calculado a partir de series de trabajo de 1 a 10 reps,
-con el nivel intermedio que publica esa comunidad para el grupo elegido. Es una
-referencia general de esa comunidad, sin ajustar por edad ni peso corporal.
-
-## Compartir el Wrapped
-
-La última historia genera una tarjeta vertical de 1080 × 1920. Descarga el PNG
-para subirlo a Instagram Stories o el PDF para guardarlo o enviarlo. La tarjeta
-incluye hasta cinco ejercicios, ordenados por número de sesiones. Si el
-dispositivo admite compartir archivos desde el navegador, también aparece
-**Compartir**. Los archivos se generan en el navegador.
-
-La historia de básicos aparece al registrar banca, sentadilla o peso muerto
-convencional con barra. Usa el número de repeticiones con más sesiones
-comparables y muestra la carga de la primera y de la última. Si no hay dos
-sesiones comparables, muestra la mejor carga registrada.
+El sitio es estático y puede servirse desde la raíz del repositorio. El lector de CSV y el catálogo de ejercicios proceden de HevyAnalytics. [HevyAnalytics](https://github.com/ikeriribaro-png/HevyAnalytics) · [Licencia MIT](LICENSE)
