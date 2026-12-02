@@ -373,6 +373,7 @@
     const slides = [
       { theme: 'violet', title: 'El año que levantaste.', value: s.year, caption: 'Tu historia de entrenamiento, hasta el ' + date + '.' },
       { theme: 'lime', title: 'Volviste por más.', value: n(s.workouts), count: s.workouts, caption: 'Entrenamientos registrados · ' + n(s.minutes / 60) + ' horas en total.', draw: () => showMonths(s.months) },
+      ...(improvements.length ? [{ theme: 'blue', title: '¿Recuerdas con cuánto empezaste?', value: '', caption: '' }] : []),
       { theme: 'blue', title: 'Tus mayores progresos.', value: '', caption: improvements.length
         ? 'Tus mayores subidas porcentuales de carga. Cada fila compara las primeras tres y las últimas tres sesiones a las mismas repeticiones.'
         : 'No encontramos una subida comparable. Se necesitan seis sesiones del mismo ejercicio con el mismo número de repeticiones (entre 1 y 12).',
@@ -412,6 +413,7 @@
     const contenders = ranked.filter(exercise => !favorite || exercise.sessions < favorite.sessions).slice(0, 2);
     if (contenders.length) {
       const names = [favorite.title, ...contenders.map(exercise => exercise.title)].sort((a, b) => a.localeCompare(b, 'es'));
+      slides.push({ theme: 'pink', title: 'Hay un ejercicio al que siempre volvías.', value: '', caption: '' });
       slides.push({ theme: 'pink', title: '¿Cuál fue tu favorito?', value: '', caption: 'Adivina qué ejercicio apareció en más entrenamientos.', draw: () => showQuiz('favorito', names, favorite.title, 'Lo hiciste en ' + n(favorite.sessions) + ' sesiones.') });
     }
     slides.push({ theme: 'orange', title: 'Tus más repetidos.', value: ranked.length ? 'Top ' + ranked.length : '', caption: ranked.length ? 'Las sesiones en las que apareció cada ejercicio.' : 'No se registraron series de trabajo.', draw: () => showRanking(ranked) });
@@ -426,6 +428,7 @@
     const skipped = n(legWeeks.skipped) + (legWeeks.skipped === 1 ? ' semana' : ' semanas');
     const legCaption = 'De las ' + n(legWeeks.trained) + ' semanas cerradas con entrenamientos y resultado conocido.';
     if (legWeeks.trained) {
+      slides.push({ theme: 'pink', title: 'Ahora toca ser sincero.', value: '', caption: '' });
       slides.push({
         theme: 'pink', title: '¿Cuántas semanas saltaste pierna?', value: '',
         caption: 'Piensa en las semanas de lunes a domingo en las que entrenaste. ¿En cuántas faltó una serie de trabajo de pierna? ' +
