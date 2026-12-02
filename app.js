@@ -7,6 +7,7 @@
   const landing = byId('landing');
   const experience = byId('experience');
   const story = byId('story');
+  const storyFrame = story.parentElement;
   const visual = byId('visual');
   const yearSelect = byId('year');
   const file = byId('file');
@@ -14,6 +15,7 @@
   let cutoff;
   let index = 0;
   let slides = [];
+
   const basicYears = new Map();
   const answers = new Map();
   const correctAnswers = new Set();
@@ -37,6 +39,7 @@
       row.title = monthNames[i] + ': ' + count;
       bar.setAttribute('aria-hidden', 'true');
       label.setAttribute('aria-hidden', 'true');
+      bar.style.setProperty('--delay', 100 + i * 36 + 'ms');
       bar.style.height = (count ? count / max * 100 : 2) + '%';
       row.append(bar, label);
       list.append(row);
@@ -48,8 +51,9 @@
     const grid = element('div');
     grid.className = 'weeks';
     grid.setAttribute('aria-hidden', 'true');
-    for (const week of calendar) {
+    for (const [i, week] of calendar.entries()) {
       const cell = element('span');
+      cell.style.setProperty('--delay', 75 + i * 9 + 'ms');
       cell.className = week.legs ? 'legs' : week.active ? 'trained' : '';
       cell.title = 'Semana del ' + week.date + ' · ' + (week.legs ? 'Con pierna' : week.active ? 'Sin pierna' : 'Sin entrenar');
       grid.append(cell);
@@ -87,8 +91,8 @@
         else if (options[i] === selected) button.dataset.result = 'incorrect';
       });
       feedback.textContent = (selected === correct ? '¡Acertaste! ' : 'Casi. ') + explanation;
-      if (key === 'favorito') byId('value').textContent = correct;
-      else byId('value').textContent = correct;
+      byId('value').textContent = correct;
+      byId('value').toggleAttribute('data-long', correct.length > 10);
     }
     options.forEach(option => {
       const button = element('button', option);
@@ -110,6 +114,7 @@
     list.className = 'lift-list progress-ranking';
     improvements.forEach(({ title, baseline, latest, reps, percent }, i) => {
       const row = element('li');
+      row.style.setProperty('--delay', 80 + i * 110 + 'ms');
       const heading = element('div');
       heading.className = 'progress-ranking-heading';
       heading.append(element('b', String(i + 1).padStart(2, '0')), element('span', title), element('b', '+' + n(percent) + ' %'));
@@ -177,7 +182,10 @@
     const stage = element('div');
     stage.className = 'lift-stage';
     stage.dataset.lift = kind;
-    stage.append(liftIllustration(kind));
+    const scene = element('div');
+    scene.className = 'lift-scene';
+    scene.append(liftIllustration(kind));
+    stage.append(scene);
     if (lift?.weights.length > 1) {
       const before = lift.weights[0];
       const after = lift.weights.at(-1);
@@ -249,7 +257,7 @@
     const unclassified = s.unknown ? ' Hay ' + n(s.unknown) + ' series cuyo grupo muscular no se pudo determinar.' : '';
     const slides = [
       { theme: 'violet', title: 'El año que levantaste.', value: s.year, caption: 'Tu historia de entrenamiento, hasta el ' + date + '.' },
-      { theme: 'lime', title: 'Volviste por más.', value: n(s.workouts), caption: 'Entrenamientos registrados · ' + n(s.minutes / 60) + ' horas en total.', draw: () => showMonths(s.months) },
+      { theme: 'lime', title: 'Volviste por más.', value: n(s.workouts), count: s.workouts, caption: 'Entrenamientos registrados · ' + n(s.minutes / 60) + ' horas en total.', draw: () => showMonths(s.months) },
       { theme: 'blue', title: 'Tus mayores progresos.', value: '', caption: improvements.length
         ? 'Tus mayores subidas porcentuales de carga. Cada fila compara las primeras tres y las últimas tres sesiones a las mismas repeticiones.'
         : 'No encontramos una subida comparable. Se necesitan seis sesiones del mismo ejercicio con el mismo número de repeticiones (entre 1 y 12).',
@@ -290,19 +298,41 @@
       { theme: 'violet', title: 'Tu calendario de pierna.', value: n(s.withoutLegs) + ' semanas', caption: 'Sin pierna registrada. En ' + n(s.activeWithoutLegs) + ' de ellas sí entrenaste.', draw: () => showWeeks(s.calendar) },
       { theme: 'lime', title: 'Entraste en racha.', value: n(s.streak) + (s.streak === 1 ? ' semana' : ' semanas'), caption: 'Tu mayor racha de semanas consecutivas con entrenamientos registrados.' }
     );
-    if (record) slides.push({ theme: 'blue', title: 'Tu carga más alta.', value: n(record.weight) + ' kg', caption: record.title + ' · ' + n(record.reps) + ' repeticiones en tu serie más pesada.' });
+    if (record) slides.push({ theme: 'blue', title: 'Tu carga más alta.', value: n(record.weight) + ' kg', count: record.weight, unit: ' kg', caption: record.title + ' · ' + n(record.reps) + ' repeticiones en tu serie más pesada.' });
     slides.push(
-      { theme: 'orange', title: 'Kilo a kilo.', value: n(s.volume) + ' kg', caption: 'Volumen acumulado (peso × repeticiones) de tus ' + n(s.sets) + ' series de trabajo.' },
+      { theme: 'orange', title: 'Kilo a kilo.', value: n(s.volume) + ' kg', count: s.volume, unit: ' kg', caption: 'Volumen acumulado (peso × repeticiones) de tus ' + n(s.sets) + ' series de trabajo.' },
       { theme: 'pink', title: 'Tu personalidad de gimnasio.', value: s.personality[0], caption: s.personality[1] },
       { theme: 'violet', id: 'share', title: 'Tu resumen para compartir', value: '', caption: '', share: true, draw: () => showShare(s) }
     );
     return slides;
   }
 
-  function render(focus = false, direction = 0) {
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+  function revealValue(slide) {
+    const value = byId('value');
+    value.textContent = slide.value;
+    value.toggleAttribute('data-long', slide.value.length > 10 && slide.count === undefined);
+    if (reducedMotion.matches || slide.count === undefined) return;
+    const finalText = element('span', slide.value);
+    finalText.className = 'sr-only';
+    const counter = element('span', '0' + (slide.unit || ''));
+    counter.setAttribute('aria-hidden', 'true');
+    value.replaceChildren(finalText, counter);
+    const start = performance.now() + 150;
+    function frame(time) {
+      if (!counter.isConnected) return;
+      const progress = Math.max(0, Math.min(1, (time - start) / 760));
+      const amount = slide.count * (1 - (1 - progress) ** 3);
+      counter.textContent = progress === 1 ? slide.value : n(Math.round(amount)) + (slide.unit || '');
+      if (progress < 1) requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function render(focus = false) {
     const slide = slides[index];
     const progress = byId('progress');
-    const content = story.querySelector('.story-content');
     story.dataset.theme = slide.theme;
     story.dataset.chapter = index % 3;
     story.dataset.layout = slide.basic ? 'basic' : slide.id || (slide.draw ? 'data' : 'hero');
@@ -322,7 +352,7 @@
     }
     byId('chapter').textContent = 'HEVY WRAPPED / ' + yearSelect.value + ' / ' + (index + 1) + ' DE ' + slides.length;
     byId('headline').textContent = slide.title;
-    byId('value').textContent = slide.value;
+    revealValue(slide);
     byId('caption').textContent = slide.caption;
     visual.replaceChildren();
     slide.draw?.();
@@ -334,26 +364,46 @@
     });
     byId('prev').disabled = index === 0;
     byId('next').textContent = index === slides.length - 1 ? 'Volver a ver ↻' : 'Siguiente →';
-    const art = story.querySelector('.story-art');
-    for (const node of [content, art]) node.getAnimations().forEach(animation => animation.cancel());
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      const offset = direction * 13;
-      content.animate([
-        { opacity: .08, transform: 'translate(' + offset + '%, 14px) scale(.96)' },
-        { opacity: 1, transform: 'translate(0, 0) scale(1)' }
-      ], { duration: 540, easing: 'cubic-bezier(.16,1,.3,1)' });
-      art.animate([{ opacity: 0, scale: '.82' }, { opacity: getComputedStyle(art).opacity, scale: '1' }],
-        { duration: 710, easing: 'cubic-bezier(.16,1,.3,1)' });
-    }
     if (focus) story.focus({ preventScroll: true });
   }
 
+  function clearTransition() {
+    storyFrame.querySelector('.story-outgoing')?.remove();
+    story.getAnimations().forEach(animation => animation.cancel());
+  }
+
   function go(to) {
+    if (to === index) return;
     const direction = Math.sign(to - index);
+    clearTransition();
+    if (!reducedMotion.matches) {
+      const outgoing = story.cloneNode(true);
+      outgoing.removeAttribute('id');
+      outgoing.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
+      outgoing.classList.add('story-outgoing');
+      outgoing.inert = true;
+      outgoing.setAttribute('aria-hidden', 'true');
+      outgoing.style.height = story.offsetHeight + 'px';
+      const canvas = story.querySelector('canvas');
+      if (canvas) outgoing.querySelector('canvas').getContext('2d').drawImage(canvas, 0, 0);
+      story.after(outgoing);
+      const leave = outgoing.animate([
+        { opacity: 1, transform: 'translateX(0) scale(1)' },
+        { opacity: 0, transform: 'translateX(' + direction * -26 + '%) scale(.96)' }
+      ], { duration: 410, easing: 'cubic-bezier(.36,.03,.24,1)', fill: 'both' });
+      leave.onfinish = () => outgoing.remove();
+    }
+
     index = to;
-    render(true, direction);
+    render(true);
     window.scrollTo(0, 0);
     experience.scrollTop = 0;
+    if (!reducedMotion.matches) {
+      story.animate([
+        { transform: 'translateX(' + direction * 38 + '%) scale(1.025)' },
+        { transform: 'translateX(0) scale(1)' }
+      ], { duration: 545, easing: 'cubic-bezier(.22,1,.32,1)' });
+    }
   }
 
   function jumpTo(id) {
@@ -365,6 +415,7 @@
   byId('jump-share').addEventListener('click', () => jumpTo('share'));
 
   function changeYear() {
+    clearTransition();
     answers.clear();
     correctAnswers.clear();
     slides = buildSlides(window.HevyWrapped.summarize(sessions, yearSelect.value, cutoff));
@@ -488,6 +539,7 @@
   });
 
   byId('restart').addEventListener('click', async () => {
+    clearTransition();
     await exitFullscreen();
     sessions = [];
     slides = [];
@@ -506,14 +558,14 @@
   const interactive = 'button, a, input, select, textarea, [role="button"]';
   let touchStart;
   let lastSwipe = -Infinity;
-  story.addEventListener('touchstart', event => {
+  storyFrame.addEventListener('touchstart', event => {
     if (event.touches.length !== 1 || event.target.closest(interactive)) {
       touchStart = null;
       return;
     }
     touchStart = [event.changedTouches[0].clientX, event.changedTouches[0].clientY];
   }, { passive: true });
-  story.addEventListener('touchend', event => {
+  storyFrame.addEventListener('touchend', event => {
     if (!touchStart) return;
     const dx = event.changedTouches[0].clientX - touchStart[0];
     const dy = event.changedTouches[0].clientY - touchStart[1];
@@ -522,11 +574,11 @@
     lastSwipe = performance.now();
     moveStory(dx < 0 ? 1 : -1);
   }, { passive: true });
-  story.addEventListener('touchcancel', () => { touchStart = null; });
-  story.addEventListener('click', event => {
+  storyFrame.addEventListener('touchcancel', () => { touchStart = null; });
+  storyFrame.addEventListener('click', event => {
     if (fullscreenButton.getAttribute('aria-pressed') !== 'true' || event.target.closest(interactive) ||
         performance.now() - lastSwipe < 350 || window.getSelection()?.toString()) return;
-    const bounds = story.getBoundingClientRect();
+    const bounds = storyFrame.getBoundingClientRect();
     const position = (event.clientX - bounds.left) / bounds.width;
     if (position < .38) moveStory(-1);
     else if (position > .62) moveStory(1);

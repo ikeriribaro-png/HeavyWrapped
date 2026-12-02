@@ -1,12 +1,12 @@
 (function () {
   const width = 1080;
   const height = 1920;
-  const accent = '#e9ff60';
+  const accent = '#defe80';
   const number = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 });
 
-  function fitText(ctx, text, x, y, maxWidth, size, color, weight = 900) {
+  function fitText(ctx, text, x, y, maxWidth, size, color, weight = 800, family = 'system-ui, sans-serif') {
     ctx.fillStyle = color;
-    ctx.font = weight + ' ' + size + 'px system-ui, sans-serif';
+    ctx.font = weight + ' ' + size + 'px ' + family;
     ctx.fillText(text, x, y, maxWidth);
   }
 
@@ -15,65 +15,61 @@
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext('2d');
-    const ink = '#130e23';
+    const ink = '#0a1610';
+    const white = '#f3f8e9';
+    const soft = '#b7c8b9';
+    const display = '"Barlow Condensed", "Arial Narrow", sans-serif';
     ctx.fillStyle = ink;
     ctx.fillRect(0, 0, width, height);
-    const gradient = ctx.createLinearGradient(0, 0, width, 1050);
-    gradient.addColorStop(0, '#fccbff');
-    gradient.addColorStop(.52, '#bc97ff');
-    gradient.addColorStop(1, '#885fff');
+    const gradient = ctx.createLinearGradient(0, 0, width, 750);
+    gradient.addColorStop(0, '#d7fe88');
+    gradient.addColorStop(.55, '#b8e271');
+    gradient.addColorStop(1, '#82af68');
     ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, width, 712);
+    ctx.fillRect(0, 0, width, 735);
     ctx.save();
-    ctx.strokeStyle = '#21144b45';
-    ctx.lineWidth = 34;
-    for (let ring = 0; ring < 6; ring++) {
+    ctx.beginPath();
+    ctx.rect(0, 0, width, 735);
+    ctx.clip();
+    ctx.strokeStyle = '#22462a35';
+    ctx.lineWidth = 6;
+    for (let ring = 0; ring < 8; ring++) {
       ctx.beginPath();
-      ctx.ellipse(995, 510, 160 + ring * 75, 96 + ring * 50, -.53, 0, 2 * Math.PI);
+      ctx.ellipse(975, 340, 92 + ring * 52, 180 + ring * 47, -.58, 0, 2 * Math.PI);
       ctx.stroke();
     }
     ctx.restore();
-    ctx.fillStyle = accent;
-    ctx.beginPath();
-    ctx.moveTo(820, 516);
-    ctx.lineTo(950, 541);
-    ctx.lineTo(973, 664);
-    ctx.lineTo(850, 642);
-    ctx.lineTo(824, 700);
-    ctx.lineTo(805, 634);
-    ctx.lineTo(743, 610);
-    ctx.lineTo(805, 590);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillRect(90, 664, 550, 7);
 
-    fitText(ctx, demo ? 'HEVY WRAPPED / DEMO' : 'HEVY WRAPPED', 88, 247, 880, 39, ink);
-    fitText(ctx, stats.year, 82, 525, 900, 289, ink);
-    fitText(ctx, 'MI AÑO EN SERIES', 94, 625, 880, 64, ink);
+    ctx.strokeStyle = '#213a2c';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(54, 166, 972, 509);
+    fitText(ctx, demo ? 'HEVY WRAPPED / DEMO' : 'HEVY WRAPPED', 88, 247, 880, 34, ink);
+    fitText(ctx, stats.year, 82, 551, 900, 326, ink, 800, display);
+    fitText(ctx, 'MI AÑO EN SERIES', 94, 634, 880, 57, ink, 800, display);
 
-    fitText(ctx, 'MI PERSONALIDAD', 92, 805, 880, 32, '#d8c8f1');
-    fitText(ctx, stats.personality[0], 88, 905, 904, 86, accent);
+    fitText(ctx, 'MI PERSONALIDAD', 92, 813, 880, 30, soft);
+    fitText(ctx, stats.personality[0].toLocaleUpperCase('es'), 88, 913, 904, 91, accent, 800, display);
     const tiles = [[number.format(stats.workouts), 'ENTRENAMIENTOS'], [number.format(stats.sets), 'SERIES DE TRABAJO'], [number.format(stats.streak), 'SEMANAS DE RACHA']];
     tiles.forEach(([value, name], i) => {
       const x = 89 + i * 311;
-      ctx.fillStyle = '#302348';
+      ctx.fillStyle = '#17291e';
       ctx.beginPath();
-      ctx.roundRect(x, 961, 281, 155, 28);
+      ctx.roundRect(x, 958, 281, 155, 16);
       ctx.fill();
       ctx.fillStyle = accent;
-      ctx.fillRect(x + 24, 979, 43, 5);
-      fitText(ctx, value, x + 24, 1054, 234, 63, '#fff8ee');
-      fitText(ctx, name, x + 24, 1093, 234, 25, '#d8c8f1');
+      ctx.fillRect(x + 24, 978, 40, 4);
+      fitText(ctx, value, x + 24, 1054, 234, 73, white, 800, display);
+      fitText(ctx, name, x + 24, 1093, 234, 23, soft);
     });
     fitText(ctx, stats.ranked.length ? 'MIS ' + stats.ranked.length + ' EJERCICIOS MÁS HECHOS' : 'MIS EJERCICIOS MÁS HECHOS', 92, 1203, 900, 34, accent);
-    if (!stats.ranked.length) fitText(ctx, 'Sin series de trabajo registradas', 92, 1272, 900, 37, '#fff8ee');
+    if (!stats.ranked.length) fitText(ctx, 'Sin series de trabajo registradas', 92, 1272, 900, 37, white);
     stats.ranked.forEach(({ title, sessions }, i) => {
       const y = 1275 + i * 87;
-      ctx.fillStyle = '#58476d';
+      ctx.fillStyle = '#344d3c';
       ctx.fillRect(92, y + 23, 896, 2);
       fitText(ctx, String(i + 1).padStart(2, '0'), 92, y, 80, 36, accent);
-      fitText(ctx, title, 182, y, 640, 42, '#fff8ee');
-      fitText(ctx, number.format(sessions), 855, y, 131, 39, '#d8c8f1');
+      fitText(ctx, title, 182, y, 640, 42, white);
+      fitText(ctx, number.format(sessions), 855, y, 131, 39, soft);
     });
     canvas.setAttribute('role', 'img');
     canvas.setAttribute('aria-label', 'Tarjeta de ' + stats.year + ' · ' + stats.personality[0] + ' · ' + stats.workouts + ' entrenamientos · ' + stats.sets + ' series · ' + stats.streak + ' semanas de racha' + (stats.ranked.length ? ' · Ejercicios: ' + stats.ranked.map(({ title, sessions }) => title + ', ' + sessions + ' sesiones').join('; ') : ''));

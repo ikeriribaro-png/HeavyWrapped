@@ -4,25 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="Convierte tu exportación de Hevy en un resumen anual interactivo y privado.">
-  <meta name="theme-color" content="#19161f">
+  <meta name="theme-color" content="#0a120e">
   <title>Hevy Wrapped</title>
-  <link rel="stylesheet" href="style.css?v=7400164015">
+  <link rel="stylesheet" href="style.css?v=d3feee4f9b">
   <script defer src="exercise-catalog.js?v=d0749b6b8e"></script>
   <script defer src="hevy-core.js?v=64ead92515"></script>
   <script defer src="stats.js?v=3fcb30b452"></script>
-  <script defer src="share.js?v=47d8de2367"></script>
-  <script defer src="app.js?v=51f85dfb3f"></script>
+  <script defer src="share.js?v=a9a527910c"></script>
+  <script defer src="app.js?v=496883113e"></script>
 </head>
 <body>
   <header class="site-header">
-    <a class="brand" href="./" aria-label="Hevy Wrapped, inicio"><span aria-hidden="true">✦</span> HEVY WRAPPED</a>
+    <a class="brand" href="./" aria-label="Hevy Wrapped, inicio"><span class="brand-mark" aria-hidden="true"></span> HEVY WRAPPED</a>
   </header>
   <main>
     <section id="landing" class="landing">
       <div class="intro">
         <p class="eyebrow">TU RESUMEN ANUAL DE ENTRENAMIENTO</p>
         <h1>Tu año<br><em>en series.</em></h1>
-        <p class="description">Tu mayor salto de fuerza, tu top de ejercicios y la pregunta que todos tememos: ¿cuánto entrenaste pierna?</p>
+        <p class="description">Revive tus récords, tus ejercicios más repetidos y las semanas que marcaste en el calendario.</p>
         <div class="actions">
           <button type="button" class="primary" id="import">Importar CSV <span aria-hidden="true">↗</span></button>
           <button type="button" class="secondary" id="demo">Ver demo</button>
@@ -35,11 +35,9 @@
         </details>
       </div>
       <div class="poster" aria-hidden="true">
-        <div class="poster-grid"></div>
-        <span class="poster-top">HEVY / ANUARIO</span>
-        <div class="plates"><i></i><i></i><i></i></div>
-        <span class="poster-bottom">✦</span>
-        <span class="poster-title">MODO<br>FUERZA</span>
+        <img src="assets/iron.webp" width="1040" height="1300" fetchpriority="high" alt="">
+        <div class="poster-frame"></div>
+        <span class="poster-corner"></span>
       </div>
     </section>
     <section id="experience" class="experience" hidden aria-label="Historias de Hevy Wrapped">
@@ -55,17 +53,19 @@
       </nav>
       <button id="close-fullscreen" type="button" aria-label="Salir de pantalla completa" hidden>×</button>
       <nav id="progress" class="progress" aria-label="Historias"></nav>
-      <article id="story" class="story" tabindex="-1" aria-labelledby="headline">
-        <div class="story-content">
-          <p class="eyebrow" id="chapter"></p>
-          <h1 id="headline"></h1>
-          <p class="value" id="value"></p>
-          <p id="caption" class="caption"></p>
-          <div id="visual"></div>
-        </div>
-        <div class="story-art" aria-hidden="true"><i></i><i></i><i></i></div>
-        <div class="story-mark" aria-hidden="true">✷</div>
-      </article>
+      <div class="story-frame">
+        <article id="story" class="story" tabindex="-1" aria-labelledby="headline">
+          <div class="story-content">
+            <p class="eyebrow" id="chapter"></p>
+            <h1 id="headline"></h1>
+            <p class="value" id="value"></p>
+            <p id="caption" class="caption"></p>
+            <div id="visual" class="story-visual"></div>
+          </div>
+          <div class="story-art" aria-hidden="true"><i></i><i></i><i></i></div>
+
+        </article>
+      </div>
       <section id="share-panel" hidden aria-label="Exportar resumen">
         <p>Sube el PNG a tu historia de Instagram o guarda el PDF.</p>
         <div id="share-actions"></div>
