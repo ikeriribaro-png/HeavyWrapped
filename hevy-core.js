@@ -22,10 +22,24 @@
     return title.normalize('NFKC').toLowerCase().replace(/[‐-―−]/g, '-').replace(/\s+/g, ' ').trim();
   }
 
+  const SPANISH_EXERCISES = new Map([
+    ['sentadilla', 'Squat (Barbell)'],
+    ['sentadilla (barra)', 'Squat (Barbell)'],
+    ['sentadilla con barra', 'Squat (Barbell)'],
+    ['prensa de piernas', 'Leg Press (Machine)'],
+    ['prensa de piernas (máquina)', 'Leg Press (Machine)'],
+    ['extensión de piernas', 'Leg Extension (Machine)'],
+    ['curl femoral sentado', 'Seated Leg Curl (Machine)'],
+    ['peso muerto rumano (barra)', 'Romanian Deadlift (Barbell)'],
+    ['press de banca', 'Bench Press (Barbell)'],
+    ['press de banca (barra)', 'Bench Press (Barbell)'],
+    ['jalón al pecho', 'Lat Pulldown (Cable)']
+  ]);
   const EXERCISE_TITLES = new Map(Object.keys(EXERCISE_MUSCLE_MAP).map(title => [normalizeExerciseTitle(title), title]));
 
   function exerciseMuscles(title) {
-    const match = EXERCISE_TITLES.get(normalizeExerciseTitle(title));
+    const normalized = normalizeExerciseTitle(title);
+    const match = EXERCISE_TITLES.get(normalized) || SPANISH_EXERCISES.get(normalized);
     return [EXERCISE_MUSCLE_MAP[match] || 'Otro', EXERCISE_SECONDARY_MUSCLES[match] || []];
   }
 
@@ -211,6 +225,8 @@
   // ---- RFC 4180 CSV parser (quotes, escaped quotes, newlines inside fields) ----
   function parseCsvRows(text) {
     if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+    const firstLine = text.split(/\r?\n/, 1)[0];
+    const separator = firstLine.includes(';') ? ';' : ',';
     const rows = [];
     let row = [], field = '', inQuotes = false;
     for (let i = 0; i < text.length; i++) {
@@ -221,7 +237,7 @@
           else inQuotes = false;
         } else field += c;
       } else if (c === '"') inQuotes = true;
-      else if (c === ',') { row.push(field); field = ''; }
+      else if (c === separator) { row.push(field); field = ''; }
       else if (c === '\n' || c === '\r') {
         if (c === '\r' && text[i + 1] === '\n') i++;
         row.push(field); field = '';
@@ -236,11 +252,13 @@
 
   function parseHevyDate(str) {
     if (!str) return null;
-    const m = str.trim().toLowerCase().match(/(\d+)\s+([a-z]+)\.?\s+(\d{4})(?:,\s+(\d{1,2}):(\d{2}))?/);
-    if (!m) return null;
-    const [, day, mon, year, hr, mn] = m;
-    const key = MONTHS[mon.slice(0, 4)] ? mon.slice(0, 4) : mon.slice(0, 3);
-    const month = MONTHS[key];
+    const value = str.trim().toLowerCase();
+    const named = value.match(/^(\d{1,2})\s+(?:de\s+)?([a-z]+)\.?(?:\s+de)?\s+(\d{4})(?:[, ]+\s*(\d{1,2}):(\d{2})(?::\d{2})?)?$/);
+    const numeric = value.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})(?:[, ]+\s*(\d{1,2}):(\d{2})(?::\d{2})?)?$/);
+    const iso = value.match(/^(\d{4})-(\d{2})-(\d{2})(?:[t ](\d{2}):(\d{2})(?::\d{2})?)?$/);
+    if (!named && !numeric && !iso) return null;
+    const [, day, mon, year, hr, mn] = named || numeric || [null, iso[3], iso[2], iso[1], iso[4], iso[5]];
+    const month = named ? MONTHS[mon.slice(0, 3)] : Number(mon);
     if (!month) return null;
     const d = new Date(+year, month - 1, +day, hr ? +hr : 0, mn ? +mn : 0);
     if (d.getFullYear() !== +year || d.getMonth() !== month - 1 || d.getDate() !== +day
@@ -348,7 +366,18 @@
   function parseCsv(text) {
     const table = parseCsvRows(text);
     if (!table.length) throw new Error('El archivo está vacío');
-    const header = table[0].map((h) => h.trim());
+    const aliases = new Map([
+      ['título', 'title'], ['titulo', 'title'], ['inicio', 'start_time'],
+      ['hora de inicio', 'start_time'], ['fecha de inicio', 'start_time'],
+      ['fin', 'end_time'], ['hora de fin', 'end_time'], ['fecha de fin', 'end_time'],
+      ['ejercicio', 'exercise_title'], ['nombre del ejercicio', 'exercise_title'],
+      ['tipo de serie', 'set_type'], ['peso (kg)', 'weight_kg'], ['peso_kg', 'weight_kg'],
+      ['repeticiones', 'reps']
+    ]);
+    const header = table[0].map(h => {
+      const key = h.trim().toLowerCase();
+      return aliases.get(key) || key;
+    });
     if (!header.includes('start_time') || !header.includes('exercise_title')) {
       throw new Error('No parece un export de Hevy: faltan las columnas start_time / exercise_title');
     }
@@ -391,17 +420,18 @@
       }
       const sess = workouts.get(key);
 
-      const w = parseFloat(get(row, 'weight_kg')) || 0;
+      const w = Number(get(row, 'weight_kg').replace(',', '.')) || 0;
       const reps = Math.trunc(parseFloat(get(row, 'reps')) || 0);
       const ex = get(row, 'exercise_title') || 'Sin ejercicio';
       const [muscle, secondary] = exerciseMuscles(ex);
 
+      const type = get(row, 'set_type').toLowerCase();
       sess.sets.push({
         set_index: Number.isNaN(parseInt(get(row, 'set_index'), 10)) ? sess.sets.length : parseInt(get(row, 'set_index'), 10),
         exercise_title: ex,
         muscle_group: muscle,
         secondary_muscles: secondary,
-        set_type: (get(row, 'set_type') || 'normal').toLowerCase(),
+        set_type: ['calentamiento', 'aproximación'].includes(type) ? 'warmup' : type || 'normal',
         weight_kg: w,
         reps,
         volume_kg: round(w * reps, 1),
@@ -413,15 +443,15 @@
     }
 
     const sessions = [...workouts.values()].sort((a, b) => a.timestamp - b.timestamp);
-    const historyMax = {};
+    const historyMax = Object.create(null);
     const allExercises = new Set();
 
     for (const sess of sessions) {
       let totalVol = 0;
       let maxWeight = 0;
-      const exVol = {}, exMaxOrm = {}, exMaxWeight = {}, mVol = {}, mMaxOrm = {}, mMaxWeight = {}, mSetsDirect = {}, mSetsFrac = {};
+      const exVol = Object.create(null), exMaxOrm = Object.create(null), exMaxWeight = Object.create(null), mVol = {}, mMaxOrm = {}, mMaxWeight = {}, mSetsDirect = {}, mSetsFrac = {};
       const prs = [];
-      const grouped = {};
+      const grouped = Object.create(null);
 
       for (const s of sess.sets) {
         const ex = s.exercise_title, m = s.muscle_group;
@@ -474,12 +504,12 @@
       });
     }
 
-    const exerciseMuscleMap = { ...EXERCISE_MUSCLE_MAP };
-    const exerciseSecondaryMap = { ...EXERCISE_SECONDARY_MUSCLES };
+    const exerciseMuscleMap = Object.assign(Object.create(null), EXERCISE_MUSCLE_MAP);
+    const exerciseSecondaryMap = Object.assign(Object.create(null), EXERCISE_SECONDARY_MUSCLES);
     for (const title of allExercises) {
       [exerciseMuscleMap[title], exerciseSecondaryMap[title]] = exerciseMuscles(title);
     }
-    const balanceMap = {};
+    const balanceMap = Object.create(null);
     for (const ex of Object.keys(exerciseMuscleMap)) {
       balanceMap[ex] = inferBiomechanics(ex);
     }
@@ -488,7 +518,7 @@
     for (const sess of sessions) {
       let balTotal = 0;
       let balMaxWeight = 0;
-      const balExVol = {}, balMVol = {}, balMVolFrac = {}, mVolFrac = {}, balExOrm = {}, balMOrm = {}, balExWeight = {}, balMWeight = {};
+      const balExVol = Object.create(null), balMVol = {}, balMVolFrac = {}, mVolFrac = {}, balExOrm = Object.create(null), balMOrm = {}, balExWeight = Object.create(null), balMWeight = {};
 
       for (const s of sess.sets) {
         const ex = s.exercise_title, m = s.muscle_group;

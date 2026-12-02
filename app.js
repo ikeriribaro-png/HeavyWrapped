@@ -14,6 +14,8 @@
   let cutoff;
   let index = 0;
   let slides = [];
+  const answers = new Map();
+  const correctAnswers = new Set();
 
   function element(tag, value) {
     const node = document.createElement(tag);
@@ -59,30 +61,111 @@
   function showRanking(ranked) {
     const list = element('ol');
     list.className = 'ranking';
-    for (const exercise of ranked) {
+    for (const [i, exercise] of ranked.entries()) {
       const row = element('li');
-      row.append(element('strong', exercise.title), element('span', n(exercise.sessions) + ' sesiones'));
+      row.style.setProperty('--delay', i * 95 + 'ms');
+      row.style.setProperty('--fill', exercise.sessions / ranked[0].sessions * 100 + '%');
+      row.append(element('b', String(i + 1).padStart(2, '0')), element('strong', exercise.title), element('span', n(exercise.sessions) + ' sesiones'));
       list.append(row);
     }
     visual.append(list);
   }
 
+  function showQuiz(key, options, correct, explanation) {
+    const choices = element('div');
+    choices.className = 'choices';
+    const feedback = element('p');
+    feedback.className = 'feedback';
+    feedback.setAttribute('role', 'status');
+    function update() {
+      if (!answers.has(key)) return;
+      const selected = answers.get(key);
+      Array.from(choices.children).forEach((button, i) => {
+        button.setAttribute('aria-disabled', 'true');
+        if (options[i] === correct) button.dataset.result = 'correct';
+        else if (options[i] === selected) button.dataset.result = 'incorrect';
+      });
+      feedback.textContent = (selected === correct ? '¡Acertaste! ' : 'Casi. ') + explanation;
+      if (key === 'favorito') byId('value').textContent = correct;
+      else byId('value').textContent = n(Number(correct)) + ' días';
+    }
+    options.forEach(option => {
+      const button = element('button', option);
+      button.type = 'button';
+      button.addEventListener('click', () => {
+        if (answers.has(key)) return;
+        answers.set(key, option);
+        if (option === correct) correctAnswers.add(key);
+        update();
+      });
+      choices.append(button);
+    });
+    visual.append(choices, feedback);
+    update();
+  }
+
+  function showLoads({ baseline, latest, reps }) {
+    const comparison = element('div');
+    comparison.className = 'comparison';
+    [['Antes', baseline], ['Después', latest]].forEach(([label, weight]) => {
+      const item = element('div');
+      item.append(element('span', label), element('strong', n(weight) + ' kg'));
+      comparison.append(item);
+    });
+    const details = element('p', 'A ' + reps + ' reps · Medianas de tus 3 primeras y 3 últimas sesiones comparables.');
+    details.className = 'legend';
+    visual.append(comparison, details);
+  }
+
+  function dayOptions(answer, max) {
+    const options = [answer];
+    const step = Math.max(1, Math.round(max * .15));
+    for (const guess of [answer - step, answer + step, 0, max, Math.floor(max / 2)]) {
+      if (options.length === 3) break;
+      if (guess >= 0 && guess <= max && !options.includes(guess)) options.push(guess);
+    }
+    return options.sort((a, b) => a - b).map(String);
+  }
+
   function buildSlides(s) {
-    const { improvement } = s;
-    const favorite = s.ranked[0];
+    const { improvement, record, ranked } = s;
+    const favorite = ranked[0];
     const date = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
       .format(new Date(s.cutoff + 'T00:00:00Z'));
-    const unclassified = s.unknown ? ' Hay ' + n(s.unknown) + ' series clasificadas como «Otro».' : '';
-    return [
-      { theme: 'lime', title: 'Tu año en series.', value: n(s.workouts), caption: 'Entrenamientos registrados hasta el ' + date + '. ' + n(Math.round(s.minutes / 60)) + ' horas en total.', draw: () => showMonths(s.months) },
-      { theme: 'violet', title: 'Tu mayor progreso.', value: improvement ? '+' + n(improvement.percent) + ' %' : 'Sin marca', caption: improvement
-        ? improvement.title + ' · ' + n(improvement.baseline) + ' → ' + n(improvement.latest) + ' kg de 1RM estimado. Mediana de tus primeras 3 y últimas 3 sesiones válidas.'
-        : 'No hubo una subida comparable. Se necesitan al menos 6 sesiones con series de 1 a 12 repeticiones con carga.' },
-      { theme: 'pink', title: '¿Y el día de pierna?', value: n(s.withoutLegs) + ' semanas', caption: 'Sin series de pierna registradas en ' + n(s.calendar.length) + ' semanas. En ' + n(s.activeWithoutLegs) + ' de ellas sí entrenaste otros grupos o ejercicios.' + unclassified, draw: () => showWeeks(s.calendar) },
-      { theme: 'blue', title: 'Tu racha más larga.', value: n(s.streak) + (s.streak === 1 ? ' semana' : ' semanas'), caption: 'Semanas consecutivas con al menos un entrenamiento registrado.' },
-      { theme: 'orange', title: 'Los más repetidos.', value: favorite ? n(favorite.sessions) + ' sesiones' : '', caption: favorite ? 'Ese fue el número de sesiones con ' + favorite.title + ', tu ejercicio más frecuente.' : 'No se registraron series de trabajo.', draw: () => showRanking(s.ranked) },
-      { theme: 'lime', title: 'Todo suma.', value: n(s.volume) + ' kg', caption: 'Volumen registrado: peso por repeticiones. Acumulaste ' + n(s.sets) + ' series de trabajo, sin contar calentamientos.' }
+    const unclassified = s.unknown ? ' Hay ' + n(s.unknown) + ' series cuyo grupo muscular no se pudo determinar.' : '';
+    const slides = [
+      { theme: 'violet', title: 'El año que levantaste.', value: s.year, caption: 'Tu historia de entrenamiento, hasta el ' + date + '.' },
+      { theme: 'lime', title: 'Volviste por más.', value: n(s.workouts), caption: 'Entrenamientos registrados · ' + n(s.minutes / 60) + ' horas en total.', draw: () => showMonths(s.months) },
+      { theme: 'blue', title: 'Pasaste al siguiente nivel.', value: improvement ? '+' + n(improvement.percent) + ' %' : 'Por descubrir', caption: improvement
+        ? improvement.title + ' fue el ejercicio en el que más aumentaste la carga a las mismas repeticiones.'
+        : 'No encontramos una subida comparable. Para comparar cargas hacen falta al menos seis sesiones del mismo ejercicio con series del mismo número de repeticiones (entre 1 y 12).',
+      draw: improvement ? () => showLoads(improvement) : undefined }
     ];
+    const contenders = ranked.filter(exercise => !favorite || exercise.sessions < favorite.sessions).slice(0, 2);
+    if (contenders.length) {
+      const names = [favorite.title, ...contenders.map(exercise => exercise.title)].sort((a, b) => a.localeCompare(b, 'es'));
+      slides.push({ theme: 'pink', title: '¿Cuál fue tu favorito?', value: '', caption: 'Adivina qué ejercicio apareció en más entrenamientos.', draw: () => showQuiz('favorito', names, favorite.title, 'Lo hiciste en ' + n(favorite.sessions) + ' sesiones.') });
+    }
+    slides.push({ theme: 'orange', title: 'Tus más repetidos.', value: ranked.length ? 'Top ' + ranked.length : '', caption: ranked.length ? 'Las sesiones en las que apareció cada ejercicio.' : 'No se registraron series de trabajo.', draw: () => showRanking(ranked) });
+    slides.push(
+      { theme: 'pink', title: '¿Y el día de pierna?', value: '', caption: '¿Cuántos días entrenaste sin registrar una serie de pierna?' + unclassified,
+        draw: () => showQuiz('pierna', dayOptions(s.withoutLegDays, s.dayCount), String(s.withoutLegDays), 'De ' + n(s.dayCount) + ' días en los que entrenaste, ' + n(s.withoutLegDays) + ' fueron sin pierna.') },
+      { theme: 'violet', title: 'Tu calendario de pierna.', value: n(s.withoutLegs) + ' semanas', caption: 'Sin pierna registrada. En ' + n(s.activeWithoutLegs) + ' de ellas sí entrenaste.', draw: () => showWeeks(s.calendar) },
+      { theme: 'lime', title: 'Entraste en racha.', value: n(s.streak) + (s.streak === 1 ? ' semana' : ' semanas'), caption: 'Tu mayor racha de semanas consecutivas con entrenamientos registrados.' }
+    );
+    if (record) slides.push({ theme: 'blue', title: 'Tu carga más alta.', value: n(record.weight) + ' kg', caption: record.title + ' · ' + n(record.reps) + ' repeticiones en tu serie más pesada.' });
+    slides.push(
+      { theme: 'orange', title: 'Kilo a kilo.', value: n(s.volume) + ' kg', caption: 'Volumen acumulado (peso × repeticiones) de tus ' + n(s.sets) + ' series de trabajo.' },
+      { theme: 'pink', title: 'Tu personalidad de gimnasio.', value: s.personality[0], caption: s.personality[1] },
+      { theme: 'violet', title: 'Así entrenaste en ' + s.year + '.', value: s.personality[0], caption: n(s.workouts) + ' entrenamientos · ' + n(s.sets) + ' series · ' + n(s.streak) + ' semanas de racha.', draw: () => {
+        if (answers.size) {
+          const label = element('p', 'Quiz · ' + correctAnswers.size + ' de ' + answers.size + ' acertadas');
+          label.className = 'quiz-score';
+          visual.append(label);
+        }
+      } }
+    );
+    return slides;
   }
 
   function render(focus = false) {
@@ -90,6 +173,7 @@
     const progress = byId('progress');
     const content = story.querySelector('.story-content');
     story.dataset.theme = slide.theme;
+    story.dataset.chapter = index % 3;
     byId('chapter').textContent = 'HEVY WRAPPED / ' + yearSelect.value + ' / ' + (index + 1) + ' DE ' + slides.length;
     byId('headline').textContent = slide.title;
     byId('value').textContent = slide.value;
@@ -106,7 +190,15 @@
     byId('next').textContent = index === slides.length - 1 ? 'Volver a ver ↻' : 'Siguiente →';
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
       content.getAnimations().forEach(animation => animation.cancel());
-      content.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 330, easing: 'ease-out' });
+      content.animate([
+        { opacity: 0, transform: 'translateY(28px) scale(.96)' },
+        { opacity: 1, transform: 'translateY(0) scale(1)' }
+      ], { duration: 610, easing: 'cubic-bezier(.16,1,.3,1)' });
+      const value = byId('value');
+      value.animate([
+        { opacity: 0, transform: 'translateY(34px) scale(.86)' },
+        { opacity: 1, transform: 'translateY(0) scale(1)' }
+      ], { delay: 150, duration: 620, fill: 'backwards', easing: 'cubic-bezier(.16,1,.3,1)' });
     }
     if (focus) story.focus({ preventScroll: true });
   }
@@ -117,6 +209,8 @@
   }
 
   function changeYear() {
+    answers.clear();
+    correctAnswers.clear();
     slides = buildSlides(window.HevyWrapped.summarize(sessions, yearSelect.value, cutoff));
     const progress = byId('progress');
     progress.replaceChildren();
@@ -158,6 +252,8 @@
         if (date.getUTCFullYear() !== 2025) continue;
         const day = date.getUTCDate() + ' ' + months[date.getUTCMonth()] + ' 2025';
         const exercises = [week % 3 || offset < 2 ? 'Bench Press (Barbell)' : 'Squat (Barbell)', 'Lat Pulldown (Cable)'];
+        if (offset === 0) exercises.push('Cable Fly Crossovers');
+        if (offset === 2) exercises.push('Bicep Curl (Dumbbell)');
         if (offset === 1 && week % 4 !== 0) exercises.push('Leg Press (Machine)');
         exercises.forEach((name, i) => {
           for (let set = 0; set < 3; set++) {
@@ -200,6 +296,19 @@
   yearSelect.addEventListener('change', changeYear);
   byId('prev').addEventListener('click', () => go(index - 1));
   byId('next').addEventListener('click', () => go((index + 1) % slides.length));
+  let touchStart;
+  story.addEventListener('touchstart', event => {
+    touchStart = [event.changedTouches[0].clientX, event.changedTouches[0].clientY];
+  }, { passive: true });
+  story.addEventListener('touchend', event => {
+    if (!touchStart) return;
+    const dx = event.changedTouches[0].clientX - touchStart[0];
+    const dy = event.changedTouches[0].clientY - touchStart[1];
+    touchStart = null;
+    if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    const next = index + (dx < 0 ? 1 : -1);
+    if (next >= 0 && next < slides.length) go(next);
+  }, { passive: true });
   story.addEventListener('keydown', event => {
     if (event.key === 'ArrowLeft' && index > 0) go(index - 1);
     if (event.key === 'ArrowRight' && index < slides.length - 1) go(index + 1);

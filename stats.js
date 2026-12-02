@@ -28,40 +28,64 @@
     let minutes = 0;
     let volume = 0;
     let unknown = 0;
+    let lowRepSets = 0;
+    let weightedSets = 0;
+    let record = null;
+    const days = new Map();
     for (const workout of workouts) {
       months[Number(workout.date_day.slice(5, 7)) - 1]++;
       minutes += workout.duration_min;
       const week = weeks.get(monday(workout.date_day));
       week.active = true;
+      const day = days.get(workout.date_day) || { legs: false };
+      days.set(workout.date_day, day);
       const best = new Map();
       for (const set of workout.sets) {
         if (set.set_type === 'warmup') continue;
         sets++;
         if (set.muscle_group === 'Otro') unknown++;
-        if (window.HevyCore.MUSCLE_ROLLUP_MAP[set.muscle_group] === 'Pierna') week.legs = true;
+        if (window.HevyCore.MUSCLE_ROLLUP_MAP[set.muscle_group] === 'Pierna') {
+          day.legs = true;
+          week.legs = true;
+        }
         volume += Math.max(0, set.weight_kg) * Math.max(0, set.reps);
         const title = set.exercise_title;
-        if (!exercises.has(title)) exercises.set(title, { title, sessions: 0, scores: [] });
-        const score = set.reps <= 12 ? set.estimated_1rm : 0;
-        best.set(title, Math.max(best.get(title) || 0, score));
+        if (!exercises.has(title)) exercises.set(title, { title, sessions: 0, loads: new Map() });
+        if (!best.has(title)) best.set(title, new Map());
+        if (set.weight_kg > 0 && set.reps > 0) {
+          weightedSets++;
+          if (set.reps <= 5) lowRepSets++;
+          if (!record || set.weight_kg > record.weight) {
+            record = { title, weight: set.weight_kg, reps: set.reps };
+          }
+          if (set.reps <= 12) {
+            const loads = best.get(title);
+            loads.set(set.reps, Math.max(loads.get(set.reps) || 0, set.weight_kg));
+          }
+        }
       }
-      for (const [title, score] of best) {
+      for (const [title, loads] of best) {
         const exercise = exercises.get(title);
         exercise.sessions++;
-        if (score > 0) exercise.scores.push(score);
+        for (const [reps, load] of loads) {
+          if (!exercise.loads.has(reps)) exercise.loads.set(reps, []);
+          exercise.loads.get(reps).push(load);
+        }
       }
     }
 
     const ranked = [...exercises.values()].sort((a, b) => b.sessions - a.sessions || a.title.localeCompare(b.title, 'es'));
-    const medianOfThree = scores => [...scores].sort((a, b) => a - b)[1];
+    const median = values => [...values].sort((a, b) => a - b)[1];
     let improvement = null;
-    for (const { title, scores } of ranked) {
-      if (scores.length < 6) continue;
-      const baseline = medianOfThree(scores.slice(0, 3));
-      const latest = medianOfThree(scores.slice(-3));
-      const percent = (latest / baseline - 1) * 100;
-      if (percent > 0 && (!improvement || percent > improvement.percent)) {
-        improvement = { title, baseline, latest, percent };
+    for (const { title, loads } of ranked) {
+      for (const [reps, weights] of loads) {
+        if (weights.length < 6) continue;
+        const baseline = median(weights.slice(0, 3));
+        const latest = median(weights.slice(-3));
+        const percent = (latest / baseline - 1) * 100;
+        if (percent > 0 && (!improvement || percent > improvement.percent)) {
+          improvement = { title, baseline, latest, percent, reps };
+        }
       }
     }
 
@@ -72,9 +96,24 @@
       streak = Math.max(streak, currentStreak);
     }
     const calendar = [...weeks.values()];
+    const withoutLegDays = [...days.values()].filter(day => !day.legs).length;
+    let personality = ['En exploración', 'Cada entrenamiento cuenta. Este es el comienzo de tu historia.'];
+    if (workouts.length >= 5) {
+      if (weightedSets >= 20 && lowRepSets / weightedSets >= .5) {
+        personality = ['Alma de powerlifter', 'Al menos la mitad de tus series con carga fueron de cinco repeticiones o menos.'];
+      } else if (sets / workouts.length >= 18) {
+        personality = ['Realeza del volumen', 'Promediaste al menos 18 series de trabajo por entrenamiento.'];
+      } else if (streak >= 8) {
+        personality = ['Máquina de constancia', 'Encadenaste ocho semanas o más entrenando.'];
+      } else if (ranked.length >= 15) {
+        personality = ['Mente exploradora', 'Probaste al menos 15 ejercicios distintos durante el año.'];
+      } else {
+        personality = ['Fiel a los básicos', 'Volviste a tus ejercicios de confianza a lo largo del año.'];
+      }
+    }
     return {
       year, cutoff, workouts: workouts.length, minutes, sets, volume, unknown, months,
-      ranked: ranked.slice(0, 3), improvement, streak, calendar,
+      ranked: ranked.slice(0, 5), improvement, streak, calendar, record, personality, withoutLegDays, dayCount: days.size,
       withoutLegs: calendar.filter(w => !w.legs).length,
       activeWithoutLegs: calendar.filter(w => w.active && !w.legs).length
     };
