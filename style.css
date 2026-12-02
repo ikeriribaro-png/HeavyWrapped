@@ -257,13 +257,13 @@ body:has(.experience:not([hidden])) main { width: min(100%, 480px); padding: .75
   border: 1px solid #ffffff2d;
   background: #090b1233;
   padding: .58rem .64rem;
-  animation: reveal .53s var(--ease) var(--delay, 0ms) both;
+  animation: reveal .41s var(--ease) var(--delay, 0ms) both;
 }
 .ranking li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .55rem; font-size: .81rem; }
 .ranking li::before {
   content: ''; position: absolute; z-index: -1; inset: 0 auto 0 0; width: var(--fill);
   background: var(--accent); opacity: .14; transform-origin: left;
-  animation: grow-x .73s var(--ease) var(--delay, 0ms) both;
+  animation: grow-x .41s var(--ease) var(--delay, 0ms) both;
 }
 .ranking strong, .progress-ranking-heading span { overflow-wrap: anywhere; }
 .ranking b, .progress-ranking-heading b, .lift-list strong { color: var(--accent); }
@@ -335,7 +335,11 @@ body:has(.experience:not([hidden])) main { width: min(100%, 480px); padding: .75
 
 .share-story { padding: 0; display: block; }
 .share-story :is(.story-art, .story-chapter) { opacity: 0; }
-.story-visual > canvas { width: 100%; height: auto; display: block; }
+.poster-preview { position: relative; }
+.poster-preview canvas { display: block; width: 100%; height: auto; }
+.poster-rank-cover { position: absolute; inset-inline: 0; pointer-events: none; animation: show-poster-rank .41s var(--ease) both; }
+@keyframes show-poster-rank { to { opacity: 0; } }
+.story-content-ghost .poster-rank-cover { opacity: 0; }
 #share-panel { margin: .9rem 0; }
 #share-panel p { margin: .45rem 0; font-size: .8rem; color: var(--muted); }
 #share-status:empty { display: none; }
@@ -393,7 +397,7 @@ body:has(.experience:not([hidden])) main { width: min(100%, 480px); padding: .75
 }
 .experience:is(:fullscreen, .expanded) .story-content { max-width: 470px; margin-inline: auto; }
 .experience:is(:fullscreen, .expanded) .share-story { display: grid; place-items: center; padding: 0; }
-.experience:is(:fullscreen, .expanded) .story-visual > canvas { width: min(100vw, 56.25dvh); margin-inline: auto; }
+.experience:is(:fullscreen, .expanded) .poster-preview { width: min(100vw, 56.25dvh); margin-inline: auto; }
 .experience:is(:fullscreen, .expanded) #share-panel {
   position: fixed;
   z-index: 3;
@@ -431,8 +435,39 @@ body:has(.experience:not([hidden])) main { width: min(100%, 480px); padding: .75
   .ranking li { gap: .42rem; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .poster-rank-cover { display: none; }
   .story-art i { animation: none !important; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
   button:active:not(:disabled) { transform: none; }
   .poster img { transform: none; }
 }
+
+.group-gain {
+  width: fit-content;
+  margin: .7rem 0 0;
+  padding: .18em .31em .22em;
+  border: 1px solid #ffffff36;
+  border-radius: .65rem;
+  color: var(--accent);
+  background: #090b1233;
+  font: 800 clamp(2.4rem, 14cqi, 4.4rem)/1 var(--display);
+  animation: reveal .55s var(--ease) .32s both;
+}
+.reference-choices { display: flex; flex-wrap: wrap; gap: .45rem; }
+.reference-choices button { color: var(--ink); background: #ffffff10; font-size: .86rem; }
+.reference-choices button[aria-pressed="true"] { color: var(--shadow); background: var(--accent); border-color: var(--accent); }
+.reference-result {
+  margin-top: .65rem;
+  padding: .75rem;
+  border: 1px solid #ffffff36;
+  border-radius: .75rem;
+  background: #090b124a;
+  animation: reveal .48s var(--ease) both;
+}
+.reference-result h2 { font-size: .88rem; margin: 0 0 .18rem; overflow-wrap: anywhere; }
+.reference-result > strong { color: var(--accent); font: 800 clamp(1.3rem, 8cqi, 2rem)/1 var(--display); }
+.reference-result dl { display: grid; grid-template-columns: repeat(2, 1fr); gap: .5rem; margin: .6rem 0; }
+.reference-result dl > div { padding: .38rem .5rem; border-left: 2px solid var(--accent); background: #ffffff0f; }
+.reference-result dt, .reference-result p, .reference-result a { font-size: .71rem; color: var(--soft); }
+.reference-result dd { margin: .14rem 0 0; font-weight: 750; }
+.reference-result p { margin: .35rem 0; }

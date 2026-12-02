@@ -1,6 +1,9 @@
 (function () {
   const width = 1080;
   const height = 1920;
+  const firstRankY = 1275;
+  const rankStride = 87;
+  const ink = '#0a1610';
   const accent = '#defe80';
   const number = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 });
 
@@ -15,7 +18,6 @@
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext('2d');
-    const ink = '#0a1610';
     const white = '#f3f8e9';
     const soft = '#b7c8b9';
     const display = '"Barlow Condensed", "Arial Narrow", sans-serif';
@@ -64,7 +66,7 @@
     fitText(ctx, stats.ranked.length ? 'MIS ' + stats.ranked.length + ' EJERCICIOS MÁS HECHOS' : 'MIS EJERCICIOS MÁS HECHOS', 92, 1203, 900, 34, accent);
     if (!stats.ranked.length) fitText(ctx, 'Sin series de trabajo registradas', 92, 1272, 900, 37, white);
     stats.ranked.forEach(({ title, sessions }, i) => {
-      const y = 1275 + i * 87;
+      const y = firstRankY + i * rankStride;
       ctx.fillStyle = '#344d3c';
       ctx.fillRect(92, y + 23, 896, 2);
       fitText(ctx, String(i + 1).padStart(2, '0'), 92, y, 80, 36, accent);
@@ -74,6 +76,24 @@
     canvas.setAttribute('role', 'img');
     canvas.setAttribute('aria-label', 'Tarjeta de ' + stats.year + ' · ' + stats.personality[0] + ' · ' + stats.workouts + ' entrenamientos · ' + stats.sets + ' series · ' + stats.streak + ' semanas de racha' + (stats.ranked.length ? ' · Ejercicios: ' + stats.ranked.map(({ title, sessions }) => title + ', ' + sessions + ' sesiones').join('; ') : ''));
     return canvas;
+  }
+
+  // Mask ranking rows in the preview only. Downloads use the complete original canvas.
+  function preview(canvas, count) {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'poster-preview';
+    wrapper.append(canvas);
+    for (let i = 0; i < count; i++) {
+      const cover = document.createElement('span');
+      cover.className = 'poster-rank-cover';
+      cover.setAttribute('aria-hidden', 'true');
+      cover.style.top = (firstRankY + i * rankStride - 47) / height * 100 + '%';
+      cover.style.height = rankStride / height * 100 + '%';
+      cover.style.background = ink;
+      cover.style.animationDelay = 180 + (count - 1 - i) * 460 + 'ms';
+      wrapper.append(cover);
+    }
+    return wrapper;
   }
 
   function encode(canvas, type) {
@@ -128,5 +148,5 @@
     window.setTimeout(() => URL.revokeObjectURL(url), 30000);
   }
 
-  window.WrappedShare = { poster, encode, pdf, download };
+  window.WrappedShare = { poster, preview, encode, pdf, download };
 })();

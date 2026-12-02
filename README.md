@@ -47,6 +47,16 @@ La historia de progreso muestra hasta tres ejercicios distintos, ordenados por
 aumento porcentual de carga. La rutina más repetida se calcula a partir del
 título de cada entrenamiento en Hevy.
 
+El grupo muscular con más progreso se ordena por la mediana de los cambios
+de sus ejercicios comparables. Para cada ejercicio se usa el número de
+repeticiones con más sesiones comparables y se incluyen estancamientos y bajadas.
+
+La comparación con la media solo usa ejercicios con una referencia publicada por
+[Strength Level](https://strengthlevel.com/strength-standards). La tarjeta compara
+el mejor 1RM estimado del año, calculado a partir de series de trabajo de 1 a 10 reps,
+con el nivel intermedio que publica esa comunidad para el grupo elegido. Es una
+referencia general de esa comunidad, sin ajustar por edad ni peso corporal.
+
 ## Compartir el Wrapped
 
 La última historia genera una tarjeta vertical de 1080 × 1920. Descarga el PNG

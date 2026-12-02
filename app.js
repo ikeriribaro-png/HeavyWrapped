@@ -16,6 +16,7 @@
   let cutoff;
   let index = 0;
   let slides = [];
+  let strengthCohort;
 
   const basicYears = new Map();
   const answers = new Map();
@@ -92,7 +93,7 @@
     list.className = 'ranking';
     for (const [i, exercise] of ranked.entries()) {
       const row = element('li');
-      row.style.setProperty('--delay', i * 95 + 'ms');
+      row.style.setProperty('--delay', 180 + (ranked.length - 1 - i) * 460 + 'ms');
       row.style.setProperty('--fill', exercise.sessions / ranked[0].sessions * 100 + '%');
       row.append(element('b', String(i + 1).padStart(2, '0')), element('strong', exercise.title), element('span', n(exercise.sessions) + ' sesiones'));
       list.append(row);
@@ -138,7 +139,7 @@
     list.className = 'lift-list progress-ranking';
     improvements.forEach(({ title, baseline, latest, reps, percent }, i) => {
       const row = element('li');
-      row.style.setProperty('--delay', 80 + i * 110 + 'ms');
+      row.style.setProperty('--delay', 180 + (improvements.length - 1 - i) * 460 + 'ms');
       const heading = element('div');
       heading.className = 'progress-ranking-heading';
       heading.append(element('b', String(i + 1).padStart(2, '0')), element('span', title), element('b', '+' + n(percent) + ' %'));
@@ -146,6 +147,58 @@
       list.append(row);
     });
     visual.append(list);
+  }
+
+  function showStrengthComparison(comparison) {
+    const choices = element('div');
+    choices.className = 'reference-choices';
+    choices.setAttribute('role', 'group');
+    choices.setAttribute('aria-label', 'Referencia de Strength Level');
+    const result = element('div');
+    result.setAttribute('aria-live', 'polite');
+
+    function update() {
+      for (const button of choices.children) {
+        button.setAttribute('aria-pressed', String(button.dataset.cohort === strengthCohort));
+      }
+      result.replaceChildren();
+      const lift = comparison[strengthCohort];
+      if (!lift) return;
+      const panel = element('div');
+      panel.className = 'reference-result';
+      const title = element('h2', lift.title);
+      const ratio = Math.round(lift.percent * 10) / 10;
+      let description = 'Al nivel de la referencia';
+      if (ratio > 0) description = n(ratio) + ' % por encima';
+      if (ratio < 0) description = n(-ratio) + ' % por debajo';
+      const difference = element('strong', description);
+      const details = element('dl');
+      for (const [label, weight] of [['Tu 1RM estimado', lift.estimate], ['Referencia', lift.reference]]) {
+        const metric = element('div');
+        metric.append(element('dt', label), element('dd', n(weight) + ' kg'));
+        details.append(metric);
+      }
+      const note = element('p', 'A partir de ' + n(lift.weight) + ' kg × ' + lift.reps + ' reps.');
+      const source = element('a', 'Fuente: Strength Level ↗');
+      source.href = 'https://strengthlevel.com/strength-standards/' + lift.slug + '/kg';
+      source.target = '_blank';
+      source.rel = 'noopener noreferrer';
+      panel.append(title, difference, details, note, source);
+      result.append(panel);
+    }
+
+    for (const [cohort, label] of [['men', 'Hombres'], ['women', 'Mujeres']]) {
+      const button = element('button', label);
+      button.type = 'button';
+      button.dataset.cohort = cohort;
+      button.addEventListener('click', () => {
+        strengthCohort = cohort;
+        update();
+      });
+      choices.append(button);
+    }
+    visual.append(choices, result);
+    update();
   }
 
   function weekOptions(answer, max) {
@@ -237,9 +290,9 @@
   }
 
   function showShare(stats) {
-    const { poster, encode, pdf, download } = window.WrappedShare;
+    const { poster, preview, encode, pdf, download } = window.WrappedShare;
     const canvas = poster(stats, byId('source').textContent.startsWith('Demo'));
-    visual.append(canvas);
+    visual.append(preview(canvas, stats.ranked.length));
     const actions = byId('share-actions');
     const status = byId('share-status');
     const filename = 'Hevy-Wrapped-' + stats.year;
@@ -274,7 +327,7 @@
   }
 
   function buildSlides(s) {
-    const { improvements, record, ranked, favoriteRoutines } = s;
+    const { improvements, record, ranked, favoriteRoutines, bestGroup, strengthComparison } = s;
     const favorite = ranked[0];
     const date = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
       .format(new Date(s.cutoff + 'T00:00:00Z'));
@@ -286,6 +339,17 @@
         : 'No encontramos una subida comparable. Se necesitan seis sesiones del mismo ejercicio con el mismo número de repeticiones (entre 1 y 12).',
       draw: improvements.length ? () => showProgressRanking(improvements) : undefined }
     ];
+    if (bestGroup) {
+      slides.push({
+        theme: 'lime', title: 'El grupo que más progresó.', value: bestGroup.group,
+        caption: 'Cambio mediano de carga en ' + n(bestGroup.count) + (bestGroup.count === 1 ? ' ejercicio comparable de ese grupo.' : ' ejercicios comparables de ese grupo.'),
+        draw: () => {
+          const gain = element('p', '+' + n(bestGroup.percent) + ' %');
+          gain.className = 'group-gain';
+          visual.append(gain);
+        }
+      });
+    }
     for (const [title, id, theme] of [
       ['Press de banca', 'bench', 'blue'],
       ['Sentadilla', 'squat', 'violet'],
@@ -299,6 +363,13 @@
         : lift ? 'Mejor carga a ' + lift.record.reps + ' reps. Faltan sesiones comparables.' : 'Sin series con carga este año.';
       slides.push({ theme, id, basic: true, title, value: '', caption, draw: () => showBasic(id, lift, otherYear) });
     }
+    slides.push({
+      theme: 'blue', title: 'Tu mejor marca frente a la media.', value: '',
+      caption: strengthComparison.count
+        ? 'Elige una referencia de Strength Level. Comparamos tu 1RM estimado del año con el nivel intermedio de su comunidad.'
+        : 'No hay series de 1 a 10 repeticiones con carga en ejercicios con una referencia comparable.',
+      draw: strengthComparison.count ? () => showStrengthComparison(strengthComparison) : undefined
+    });
     const contenders = ranked.filter(exercise => !favorite || exercise.sessions < favorite.sessions).slice(0, 2);
     if (contenders.length) {
       const names = [favorite.title, ...contenders.map(exercise => exercise.title)].sort((a, b) => a.localeCompare(b, 'es'));
@@ -505,6 +576,7 @@
       option.value = year;
       return option;
     }));
+    strengthCohort = undefined;
     byId('source').textContent = demo ? 'Demo · datos ficticios' : 'Tu exportación de Hevy';
     landing.hidden = true;
     experience.hidden = false;

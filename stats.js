@@ -3,6 +3,47 @@
   const weekMs = 7 * dayMs;
   const dateMs = day => Date.parse(day + 'T00:00:00Z');
 
+  // Published Strength Level community references in kg, captured 2026-12-02.
+  // Titles use the Hevy catalog; each slug links to the corresponding reference.
+  const strengthReferences = new Map([
+    ['Bench Press (Barbell)', ['bench-press', 96, 51]],
+    ['Squat (Barbell)', ['squat', 131, 76]],
+    ['Deadlift (Barbell)', ['deadlift', 154, 91]],
+    ['Overhead Press (Barbell)', ['overhead-press', 62, 33]],
+    ['Bent Over Row (Barbell)', ['bent-over-row', 87, 44]],
+    ['Front Squat', ['front-squat', 105, 63]],
+    ['Romanian Deadlift (Barbell)', ['romanian-deadlift', 122, 68]],
+    ['Incline Bench Press (Barbell)', ['incline-bench-press', 86, 43]],
+    ['Sumo Deadlift', ['sumo-deadlift', 168, 95]],
+    ['Bicep Curl (Barbell)', ['barbell-curl', 45, 24]]
+  ]);
+
+  function catalogMovement(title) {
+    const canonical = window.HevyCore.canonicalExercise(title);
+    if (!canonical) return title;
+    const aliases = window.HevyExerciseCatalog.aliases;
+    return Object.hasOwn(aliases, canonical) ? aliases[canonical] : canonical;
+  }
+
+  function median(values) {
+    const ordered = [...values].sort((a, b) => a - b);
+    const middle = Math.floor(ordered.length / 2);
+    return ordered.length % 2 ? ordered[middle] : (ordered[middle - 1] + ordered[middle]) / 2;
+  }
+
+  function compareStrength(marks, cohort) {
+    let best = null;
+    for (const [title, lift] of marks) {
+      const [slug, men, women] = strengthReferences.get(title);
+      const reference = cohort === 'men' ? men : women;
+      const percent = (lift.estimate / reference - 1) * 100;
+      if (!best || percent > best.percent) {
+        best = { ...lift, slug, reference, percent };
+      }
+    }
+    return best;
+  }
+
   function monday(day) {
     const time = dateMs(day);
     return time - ((new Date(time).getUTCDay() + 6) % 7) * dayMs;
@@ -65,6 +106,7 @@
     const months = Array(12).fill(0);
     const exercises = new Map();
     const routines = new Map();
+    const referenceMarks = new Map();
     let sets = 0;
     let minutes = 0;
     let volume = 0;
@@ -90,13 +132,19 @@
         }
         volume += Math.max(0, set.weight_kg) * Math.max(0, set.reps);
         const title = set.exercise_title;
-        if (!exercises.has(title)) exercises.set(title, { title, sessions: 0, loads: new Map() });
+        if (!exercises.has(title)) exercises.set(title, { title, muscle: set.muscle_group, sessions: 0, loads: new Map() });
         if (!best.has(title)) best.set(title, new Map());
         if (set.weight_kg > 0 && set.reps > 0) {
           weightedSets++;
           if (set.reps <= 5) lowRepSets++;
           if (!record || set.weight_kg > record.weight) {
             record = { title, weight: set.weight_kg, reps: set.reps };
+          }
+          if (set.reps <= 10) {
+            const canonical = catalogMovement(title);
+            if (strengthReferences.has(canonical) && set.estimated_1rm > (referenceMarks.get(canonical)?.estimate || 0)) {
+              referenceMarks.set(canonical, { title, estimate: set.estimated_1rm, weight: set.weight_kg, reps: set.reps });
+            }
           }
           if (set.reps <= 12) {
             const loads = best.get(title);
@@ -115,10 +163,11 @@
     }
 
     const ranked = [...exercises.values()].sort((a, b) => b.sessions - a.sessions || a.title.localeCompare(b.title, 'es'));
-    const median = values => [...values].sort((a, b) => a - b)[1];
     const improvements = [];
-    for (const { title, loads } of ranked) {
+    const changesByMovement = new Map();
+    for (const { title, muscle, loads } of ranked) {
       let best = null;
+      let mostRecorded = null;
       for (const [reps, weights] of loads) {
         if (weights.length < 6) continue;
         const baseline = median(weights.slice(0, 3));
@@ -127,9 +176,25 @@
         if (percent > 0 && (!best || percent > best.percent)) {
           best = { title, baseline, latest, percent, reps };
         }
+        if (!mostRecorded || weights.length > mostRecorded.count ||
+          (weights.length === mostRecorded.count && reps < mostRecorded.reps)) {
+          mostRecorded = { group: window.HevyCore.MUSCLE_ROLLUP_MAP[muscle], percent, count: weights.length, reps };
+        }
       }
       if (best) improvements.push(best);
+      if (mostRecorded?.group && !['Otro', 'Cardio', 'Cuerpo completo'].includes(mostRecorded.group)) {
+        const movement = catalogMovement(title);
+        if (mostRecorded.count > (changesByMovement.get(movement)?.count || 0)) changesByMovement.set(movement, mostRecorded);
+      }
     }
+    const groupChanges = new Map();
+    for (const { group, percent } of changesByMovement.values()) {
+      if (!groupChanges.has(group)) groupChanges.set(group, []);
+      groupChanges.get(group).push(percent);
+    }
+    const bestGroup = [...groupChanges].map(([group, values]) => ({ group, percent: median(values), count: values.length }))
+      .filter(item => item.percent > 0)
+      .sort((a, b) => b.percent - a.percent || b.count - a.count || a.group.localeCompare(b.group, 'es'))[0] || null;
     improvements.sort((a, b) => b.percent - a.percent || a.title.localeCompare(b.title, 'es'));
     const routineRanking = [...routines.values()].sort((a, b) => b.sessions - a.sessions || a.title.localeCompare(b.title, 'es'));
     const favoriteRoutines = routineRanking.filter(routine => routine.sessions === routineRanking[0].sessions);
@@ -167,7 +232,12 @@
     }
     return {
       year, cutoff, workouts: workouts.length, minutes, sets, volume, months,
-      basics: basicProgress(workouts), ranked: ranked.slice(0, 5), improvements: improvements.slice(0, 3), favoriteRoutines, streak, legWeeks, record, personality
+      basics: basicProgress(workouts), ranked: ranked.slice(0, 5), improvements: improvements.slice(0, 3), favoriteRoutines, streak, legWeeks, record, personality, bestGroup,
+      strengthComparison: {
+        count: referenceMarks.size,
+        men: compareStrength(referenceMarks, 'men'),
+        women: compareStrength(referenceMarks, 'women')
+      }
     };
   }
 
