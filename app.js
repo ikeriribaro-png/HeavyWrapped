@@ -159,7 +159,7 @@
   function loadBars(before, after) {
     const chart = element('div');
     chart.className = 'lift-load-bars';
-    chart.setAttribute('aria-hidden', 'true');
+    chart.setAttribute('aria-label', 'Cargas comparables');
     const scale = Math.max(before, after);
     for (const [label, load] of [['Antes', before], ['Ahora', after]]) {
       const row = element('div');
@@ -167,51 +167,41 @@
       const fill = element('i');
       fill.style.setProperty('--load-share', load / scale * 100 + '%');
       track.append(fill);
-      row.append(element('span', label), track);
+      row.append(element('span', label), element('strong', n(load) + ' kg'), track);
       chart.append(row);
     }
     return chart;
   }
 
-  function showBasics(basics) {
-    const list = element('ul');
-    list.className = 'lift-list';
-    for (const [label, kind] of [['Press de banca', 'bench'], ['Sentadilla', 'squat'], ['Peso muerto', 'deadlift']]) {
-      const row = element('li');
-      const lift = basics.find(item => item.label === label);
-      row.append(element('span', label));
-      if (lift) {
-        row.dataset.lift = kind;
-        row.append(liftIllustration(kind));
-        const { reps, weights, record } = lift;
-        const before = weights[0];
-        const after = weights.at(-1);
-        const delta = after - before;
-        const comparable = weights.length > 1;
-        const load = comparable ? n(before) + ' → ' + n(after) + ' kg' : n(record.weight) + ' kg';
-        const detail = comparable
-          ? 'A ' + reps + ' reps · ' + (delta > 0 ? '+' : '') + n(delta) + ' kg'
-          : 'Mejor carga a ' + record.reps + ' reps · faltan sesiones comparables';
-        row.append(element('strong', load), element('small', detail));
-        if (comparable) row.append(loadBars(before, after));
-      } else {
-        row.className = 'lift-missing';
-        row.append(element('small', 'Sin series con carga este año'));
-        const years = basicYears.get(label) || [];
-        if (years.length) {
-          const button = element('button', 'Ver en ' + years[0]);
-          button.type = 'button';
-          button.addEventListener('click', () => {
-            yearSelect.value = years[0];
-            changeYear();
-            jumpTo('basics');
-          });
-          row.append(button);
-        }
-      }
-      list.append(row);
+  function showBasic(kind, lift, otherYear) {
+    const stage = element('div');
+    stage.className = 'lift-stage';
+    stage.dataset.lift = kind;
+    stage.append(liftIllustration(kind));
+    if (lift?.weights.length > 1) {
+      const before = lift.weights[0];
+      const after = lift.weights.at(-1);
+      const delta = after - before;
+      stage.append(loadBars(before, after));
+      const result = element('p', (delta > 0 ? '+' : '') + n(delta) + ' kg');
+      result.className = 'lift-result';
+      stage.append(result);
+    } else if (lift) {
+      const result = element('p', n(lift.record.weight) + ' kg');
+      result.className = 'lift-result';
+      stage.append(result);
+    } else if (otherYear) {
+      const button = element('button', 'Ver en ' + otherYear);
+      button.type = 'button';
+      button.className = 'primary';
+      button.addEventListener('click', () => {
+        yearSelect.value = otherYear;
+        changeYear();
+        jumpTo(kind);
+      });
+      stage.append(button);
     }
-    visual.append(list);
+    visual.append(stage);
   }
 
   function showShare(stats) {
@@ -265,10 +255,19 @@
         : 'No encontramos una subida comparable. Se necesitan seis sesiones del mismo ejercicio con el mismo número de repeticiones (entre 1 y 12).',
       draw: improvements.length ? () => showProgressRanking(improvements) : undefined }
     ];
-    if (s.basics.length) slides.push({
-      theme: 'blue', id: 'basics', title: 'Tus básicos.', value: '', caption: 'De la primera a la última sesión comparable, a las mismas repeticiones.',
-      draw: () => showBasics(s.basics)
-    });
+    for (const [title, id, theme] of [
+      ['Press de banca', 'bench', 'blue'],
+      ['Sentadilla', 'squat', 'violet'],
+      ['Peso muerto', 'deadlift', 'lime']
+    ]) {
+      const lift = s.basics.find(item => item.label === title);
+      const otherYear = basicYears.get(title)?.find(year => year !== s.year);
+      if (!lift && !otherYear) continue;
+      const caption = lift?.weights.length > 1
+        ? 'Primera y última sesión a ' + lift.reps + ' repeticiones.'
+        : lift ? 'Mejor carga a ' + lift.record.reps + ' reps. Faltan sesiones comparables.' : 'Sin series con carga este año.';
+      slides.push({ theme, id, basic: true, title, value: '', caption, draw: () => showBasic(id, lift, otherYear) });
+    }
     const contenders = ranked.filter(exercise => !favorite || exercise.sessions < favorite.sessions).slice(0, 2);
     if (contenders.length) {
       const names = [favorite.title, ...contenders.map(exercise => exercise.title)].sort((a, b) => a.localeCompare(b, 'es'));
@@ -300,16 +299,16 @@
     return slides;
   }
 
-  function render(focus = false) {
+  function render(focus = false, direction = 0) {
     const slide = slides[index];
     const progress = byId('progress');
     const content = story.querySelector('.story-content');
     story.dataset.theme = slide.theme;
     story.dataset.chapter = index % 3;
-    story.dataset.layout = slide.id || (slide.draw ? 'data' : 'hero');
+    story.dataset.layout = slide.basic ? 'basic' : slide.id || (slide.draw ? 'data' : 'hero');
     for (const id of ['basics', 'share']) {
       const button = byId('jump-' + id);
-      button.setAttribute('aria-pressed', String(slide.id === id));
+      button.setAttribute('aria-pressed', String(id === 'basics' ? Boolean(slide.basic) : slide.id === id));
     }
     story.classList.toggle('share-story', Boolean(slide.share));
     story.setAttribute('aria-label', slide.title);
@@ -335,30 +334,30 @@
     });
     byId('prev').disabled = index === 0;
     byId('next').textContent = index === slides.length - 1 ? 'Volver a ver ↻' : 'Siguiente →';
+    const art = story.querySelector('.story-art');
+    for (const node of [content, art]) node.getAnimations().forEach(animation => animation.cancel());
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      content.getAnimations().forEach(animation => animation.cancel());
+      const offset = direction * 13;
       content.animate([
-        { opacity: 0, transform: 'translateY(28px) scale(.96)' },
-        { opacity: 1, transform: 'translateY(0) scale(1)' }
-      ], { duration: 610, easing: 'cubic-bezier(.16,1,.3,1)' });
-      const value = byId('value');
-      value.animate([
-        { opacity: 0, transform: 'translateY(34px) scale(.86)' },
-        { opacity: 1, transform: 'translateY(0) scale(1)' }
-      ], { delay: 150, duration: 620, fill: 'backwards', easing: 'cubic-bezier(.16,1,.3,1)' });
+        { opacity: .08, transform: 'translate(' + offset + '%, 14px) scale(.96)' },
+        { opacity: 1, transform: 'translate(0, 0) scale(1)' }
+      ], { duration: 540, easing: 'cubic-bezier(.16,1,.3,1)' });
+      art.animate([{ opacity: 0, scale: '.82' }, { opacity: getComputedStyle(art).opacity, scale: '1' }],
+        { duration: 710, easing: 'cubic-bezier(.16,1,.3,1)' });
     }
     if (focus) story.focus({ preventScroll: true });
   }
 
   function go(to) {
+    const direction = Math.sign(to - index);
     index = to;
-    render(true);
+    render(true, direction);
     window.scrollTo(0, 0);
     experience.scrollTop = 0;
   }
 
   function jumpTo(id) {
-    const target = slides.findIndex(slide => slide.id === id);
+    const target = slides.findIndex(slide => id === 'basics' ? slide.basic : slide.id === id);
     if (target >= 0) go(target);
   }
 
@@ -369,7 +368,7 @@
     answers.clear();
     correctAnswers.clear();
     slides = buildSlides(window.HevyWrapped.summarize(sessions, yearSelect.value, cutoff));
-    byId('jump-basics').hidden = !slides.some(slide => slide.id === 'basics');
+    byId('jump-basics').hidden = !slides.some(slide => slide.basic);
     const progress = byId('progress');
     progress.replaceChildren();
     slides.forEach(({ title }, i) => {
