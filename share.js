@@ -15,12 +15,13 @@
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext('2d');
-    const ink = '#171126';
+    const ink = '#130e23';
     ctx.fillStyle = ink;
     ctx.fillRect(0, 0, width, height);
     const gradient = ctx.createLinearGradient(0, 0, width, 1050);
-    gradient.addColorStop(0, '#f2b1ff');
-    gradient.addColorStop(1, '#875fff');
+    gradient.addColorStop(0, '#fccbff');
+    gradient.addColorStop(.52, '#bc97ff');
+    gradient.addColorStop(1, '#885fff');
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, width, 880);
     ctx.save();
@@ -32,6 +33,19 @@
       ctx.stroke();
     }
     ctx.restore();
+    ctx.fillStyle = accent;
+    ctx.beginPath();
+    ctx.moveTo(820, 630);
+    ctx.lineTo(950, 655);
+    ctx.lineTo(973, 778);
+    ctx.lineTo(850, 756);
+    ctx.lineTo(824, 814);
+    ctx.lineTo(805, 748);
+    ctx.lineTo(743, 724);
+    ctx.lineTo(805, 704);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillRect(90, 746, 550, 7);
 
     fitText(ctx, demo ? 'HEVY WRAPPED / DEMO' : 'HEVY WRAPPED', 88, 247, 880, 39, ink);
     fitText(ctx, stats.year, 82, 570, 900, 289, ink);
@@ -46,6 +60,8 @@
       ctx.beginPath();
       ctx.roundRect(x, 1182, 281, 236, 28);
       ctx.fill();
+      ctx.fillStyle = accent;
+      ctx.fillRect(x + 24, 1216, 43, 5);
       fitText(ctx, value, x + 24, 1297, 234, 73, '#fff8ee');
       fitText(ctx, name, x + 24, 1369, 234, 25, '#d8c8f1');
     });

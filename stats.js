@@ -152,5 +152,5 @@
     };
   }
 
-  window.HevyWrapped = { summarize };
+  window.HevyWrapped = { summarize, basicProgress };
 })();

@@ -6,12 +6,12 @@
   <meta name="description" content="Convierte tu exportación de Hevy en un resumen anual interactivo y privado.">
   <meta name="theme-color" content="#19161f">
   <title>Hevy Wrapped</title>
-  <link rel="stylesheet" href="style.css">
-  <script defer src="exercise-catalog.js"></script>
-  <script defer src="hevy-core.js"></script>
-  <script defer src="stats.js"></script>
-  <script defer src="share.js"></script>
-  <script defer src="app.js"></script>
+  <link rel="stylesheet" href="style.css?v=5f9ae839f2">
+  <script defer src="exercise-catalog.js?v=d0749b6b8e"></script>
+  <script defer src="hevy-core.js?v=64ead92515"></script>
+  <script defer src="stats.js?v=2c49dfb2a6"></script>
+  <script defer src="share.js?v=f6a09a50a5"></script>
+  <script defer src="app.js?v=d1150b6baf"></script>
 </head>
 <body>
   <header class="site-header">
@@ -48,6 +48,10 @@
         <p id="source"></p>
         <label>Año <select id="year"></select></label>
       </div>
+      <nav class="story-shortcuts" aria-label="Accesos a historias">
+        <button id="jump-basics" type="button">Progresión en básicos</button>
+        <button id="jump-share" type="button">Resumen para compartir ↗</button>
+      </nav>
       <nav id="progress" class="progress" aria-label="Historias"></nav>
       <article id="story" class="story" tabindex="-1" aria-labelledby="headline">
         <div class="story-content">

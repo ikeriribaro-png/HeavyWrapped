@@ -14,6 +14,7 @@
   let cutoff;
   let index = 0;
   let slides = [];
+  const basicYears = new Map();
   const answers = new Map();
   const correctAnswers = new Set();
 
@@ -130,16 +131,36 @@
   function showBasics(basics) {
     const list = element('ul');
     list.className = 'lift-list';
-    for (const { label, reps, weights, record } of basics) {
+    for (const label of ['Press de banca', 'Sentadilla', 'Peso muerto']) {
       const row = element('li');
-      const comparable = weights.length > 1;
-      const before = weights[0];
-      const after = weights.at(-1);
-      const load = comparable ? n(before) + ' → ' + n(after) + ' kg' : n(record.weight) + ' kg';
-      const detail = comparable
-        ? 'A ' + reps + ' reps · ' + (after > before ? '+' : '') + n(after - before) + ' kg'
-        : 'Mejor carga a ' + record.reps + ' reps · faltan sesiones comparables';
-      row.append(element('span', label), element('strong', load), element('small', detail));
+      const lift = basics.find(item => item.label === label);
+      row.append(element('span', label));
+      if (lift) {
+        const { reps, weights, record } = lift;
+        const before = weights[0];
+        const after = weights.at(-1);
+        const delta = after - before;
+        const comparable = weights.length > 1;
+        const load = comparable ? n(before) + ' → ' + n(after) + ' kg' : n(record.weight) + ' kg';
+        const detail = comparable
+          ? 'A ' + reps + ' reps · ' + (delta > 0 ? '+' : '') + n(delta) + ' kg'
+          : 'Mejor carga a ' + record.reps + ' reps · faltan sesiones comparables';
+        row.append(element('strong', load), element('small', detail));
+      } else {
+        row.className = 'lift-missing';
+        row.append(element('small', 'Sin series con carga este año'));
+        const years = basicYears.get(label) || [];
+        if (years.length) {
+          const button = element('button', 'Ver en ' + years[0]);
+          button.type = 'button';
+          button.addEventListener('click', () => {
+            yearSelect.value = years[0];
+            changeYear();
+            jumpTo('basics');
+          });
+          row.append(button);
+        }
+      }
       list.append(row);
     }
     visual.append(list);
@@ -197,7 +218,7 @@
       draw: improvement ? () => showLoads(improvement) : undefined }
     ];
     if (s.basics.length) slides.push({
-      theme: 'blue', title: 'Tus básicos.', value: '', caption: 'De la primera a la última sesión comparable, a las mismas repeticiones.',
+      theme: 'blue', id: 'basics', title: 'Tus básicos.', value: '', caption: 'De la primera a la última sesión comparable, a las mismas repeticiones.',
       draw: () => showBasics(s.basics)
     });
     const contenders = ranked.filter(exercise => !favorite || exercise.sessions < favorite.sessions).slice(0, 2);
@@ -216,7 +237,7 @@
     slides.push(
       { theme: 'orange', title: 'Kilo a kilo.', value: n(s.volume) + ' kg', caption: 'Volumen acumulado (peso × repeticiones) de tus ' + n(s.sets) + ' series de trabajo.' },
       { theme: 'pink', title: 'Tu personalidad de gimnasio.', value: s.personality[0], caption: s.personality[1] },
-      { theme: 'violet', title: 'Tu resumen para compartir', value: '', caption: '', share: true, draw: () => showShare(s) }
+      { theme: 'violet', id: 'share', title: 'Tu resumen para compartir', value: '', caption: '', share: true, draw: () => showShare(s) }
     );
     return slides;
   }
@@ -227,6 +248,11 @@
     const content = story.querySelector('.story-content');
     story.dataset.theme = slide.theme;
     story.dataset.chapter = index % 3;
+    story.dataset.layout = slide.id || (slide.draw ? 'data' : 'hero');
+    for (const id of ['basics', 'share']) {
+      const button = byId('jump-' + id);
+      button.setAttribute('aria-pressed', String(slide.id === id));
+    }
     story.classList.toggle('share-story', Boolean(slide.share));
     story.setAttribute('aria-label', slide.title);
     if (slide.share) story.removeAttribute('aria-labelledby');
@@ -272,10 +298,19 @@
     window.scrollTo(0, 0);
   }
 
+  function jumpTo(id) {
+    const target = slides.findIndex(slide => slide.id === id);
+    if (target >= 0) go(target);
+  }
+
+  byId('jump-basics').addEventListener('click', () => jumpTo('basics'));
+  byId('jump-share').addEventListener('click', () => jumpTo('share'));
+
   function changeYear() {
     answers.clear();
     correctAnswers.clear();
     slides = buildSlides(window.HevyWrapped.summarize(sessions, yearSelect.value, cutoff));
+    byId('jump-basics').hidden = !slides.some(slide => slide.id === 'basics');
     const progress = byId('progress');
     progress.replaceChildren();
     slides.forEach(({ title }, i) => {
@@ -294,6 +329,15 @@
     sessions = data.filter(s => s.date_day <= cutoff);
     const years = [...new Set(sessions.map(s => s.date_day.slice(0, 4)))].sort().reverse();
     if (!years.length) throw new Error('El CSV no contiene entrenamientos con fechas válidas hasta hoy.');
+    basicYears.clear();
+    const byYear = new Map(years.map(year => [year, []]));
+    for (const session of sessions) byYear.get(session.date_day.slice(0, 4)).push(session);
+    for (const [year, workouts] of byYear) {
+      for (const { label } of window.HevyWrapped.basicProgress(workouts)) {
+        if (!basicYears.has(label)) basicYears.set(label, []);
+        basicYears.get(label).push(year);
+      }
+    }
     yearSelect.replaceChildren(...years.map(year => {
       const option = element('option', year);
       option.value = year;
