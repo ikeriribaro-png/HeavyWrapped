@@ -277,3 +277,47 @@ body:has(.experience:not([hidden])) main { max-width: 470px; }
     max(.6rem, env(safe-area-inset-bottom)) max(.6rem, env(safe-area-inset-left));
 }
 .experience:is(:fullscreen, .expanded) > * { width: min(100%, clamp(320px, 42dvh, 500px)); margin-inline: auto; }
+
+.story[data-layout="basics"] .lift-list li[data-lift] {
+  --lift-color: #b5faff;
+  --lift-delay: .16s;
+  position: relative;
+  border-left-color: var(--lift-color);
+}
+.story[data-layout="basics"] .lift-list li[data-lift="squat"] { --lift-color: #d7baff; --lift-delay: .4s; }
+.story[data-layout="basics"] .lift-list li[data-lift="deadlift"] { --lift-color: #e6ff76; --lift-delay: .64s; }
+.lift-list li[data-lift] > :is(span, strong, small) { padding-right: 56px; }
+.lift-illustration {
+  position: absolute;
+  width: 58px;
+  height: 46px;
+  inset: .45rem .45rem auto auto;
+  color: var(--lift-color);
+  overflow: visible;
+}
+.lift-illustration path { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.lift-illustration .lift-ground { opacity: .46; }
+.lift-head { fill: currentColor; }
+[data-lift="bench"] .lift-body { animation: bench-arm 1.7s ease-in-out var(--lift-delay) 2; }
+[data-lift="bench"] .lift-bar { animation: bench-bar 1.7s ease-in-out var(--lift-delay) 2; }
+[data-lift="squat"] .lift-body { animation: squat-body 1.7s ease-in-out var(--lift-delay) 2; }
+[data-lift="squat"] :is(.lift-head, .lift-bar) { animation: squat-drop 1.7s ease-in-out var(--lift-delay) 2; }
+[data-lift="deadlift"] .lift-body { animation: deadlift-body 1.7s ease-in-out var(--lift-delay) 2; }
+[data-lift="deadlift"] .lift-head { animation: deadlift-head 1.7s ease-in-out var(--lift-delay) 2; }
+[data-lift="deadlift"] .lift-bar { animation: deadlift-bar 1.7s ease-in-out var(--lift-delay) 2; }
+@keyframes bench-arm { 50% { d: path('M22 39 H44 L53 53 H60 M32 39 V29'); } }
+@keyframes bench-bar { 50% { transform: translateY(11px); } }
+@keyframes squat-body { 50% { d: path('M34 30 L31 42 L42 43 L40 52 H49 M33 36 L39 33 L41 30'); } }
+@keyframes squat-drop { 50% { transform: translate(-5px, 11px); } }
+@keyframes deadlift-body { 50% { d: path('M40 17 L39 32 L41 43 L42 52 H52 M40 21 L43 30 L46 35'); } }
+@keyframes deadlift-head { 50% { transform: translate(-9px, -8px); } }
+@keyframes deadlift-bar { 50% { transform: translate(-4px, -14px); } }
+.lift-load-bars { display: grid; gap: .16rem; margin-top: .42rem; }
+.lift-load-bars > div { display: grid; grid-template-columns: 2.45rem 1fr; align-items: center; gap: .35rem; }
+.lift-load-bars span { font-size: .64rem; color: #e6edff; }
+.lift-load-bars > div > div { height: 6px; border-radius: 12px; background: #dce5ff21; overflow: hidden; }
+.lift-load-bars i { display: block; width: var(--load-share); height: 100%; background: #91a8d1; border-radius: inherit; transform-origin: left; animation: ranking-fill .8s var(--lift-delay) both; }
+.lift-load-bars > div:last-child i { background: linear-gradient(90deg, #628aff, var(--lift-color)); animation-delay: calc(var(--lift-delay) + .25s); }
+@media (prefers-reduced-motion: reduce) {
+  .lift-illustration *, .lift-load-bars i { animation: none !important; }
+}

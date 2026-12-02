@@ -88,7 +88,7 @@
       });
       feedback.textContent = (selected === correct ? '¡Acertaste! ' : 'Casi. ') + explanation;
       if (key === 'favorito') byId('value').textContent = correct;
-      else byId('value').textContent = n(Number(correct)) + ' días';
+      else byId('value').textContent = correct;
     }
     options.forEach(option => {
       const button = element('button', option);
@@ -119,24 +119,70 @@
     visual.append(list);
   }
 
-  function dayOptions(answer, max) {
+  function weekOptions(answer, max) {
     const options = [answer];
     const step = Math.max(1, Math.round(max * .15));
     for (const guess of [answer - step, answer + step, 0, max, Math.floor(max / 2)]) {
       if (options.length === 3) break;
       if (guess >= 0 && guess <= max && !options.includes(guess)) options.push(guess);
     }
-    return options.sort((a, b) => a - b).map(String);
+    return options.sort((a, b) => a - b).map(value => n(value) + (value === 1 ? ' semana' : ' semanas'));
+  }
+
+  function liftIllustration(kind) {
+    const poses = {
+      bench: { base: 'M12 43 H48 M17 43 V54 M42 43 V54', body: 'M22 39 H44 L53 53 H60 M32 39 V18', head: [17, 36], bar: [32, 18] },
+      squat: { base: 'M13 54 H67', body: 'M39 19 L40 35 L36 45 L40 52 H49 M38 25 L44 24 L46 19', head: [39, 12], bar: [39, 21] },
+      deadlift: { base: 'M13 54 H67', body: 'M45 25 L31 37 L42 44 L42 52 H52 M45 27 L49 35 L50 49', head: [49, 18], bar: [50, 49] }
+    };
+    const pose = poses[kind];
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('viewBox', '0 0 80 60');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('class', 'lift-illustration');
+    function shape(tag, attrs, parent = svg) {
+      const node = document.createElementNS(svgNS, tag);
+      for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value);
+      parent.append(node);
+      return node;
+    }
+    shape('path', { d: pose.base, class: 'lift-ground' });
+    shape('path', { d: pose.body, class: 'lift-body' });
+    shape('circle', { cx: pose.head[0], cy: pose.head[1], r: 4, class: 'lift-head' });
+    const mount = shape('g', { transform: 'translate(' + pose.bar.join(' ') + ')' });
+    const bar = shape('g', { class: 'lift-bar' }, mount);
+    shape('path', { d: 'M-17 0 H17 M-12 -6 V6 M12 -6 V6 M-8 -4 V4 M8 -4 V4' }, bar);
+    return svg;
+  }
+
+  function loadBars(before, after) {
+    const chart = element('div');
+    chart.className = 'lift-load-bars';
+    chart.setAttribute('aria-hidden', 'true');
+    const scale = Math.max(before, after);
+    for (const [label, load] of [['Antes', before], ['Ahora', after]]) {
+      const row = element('div');
+      const track = element('div');
+      const fill = element('i');
+      fill.style.setProperty('--load-share', load / scale * 100 + '%');
+      track.append(fill);
+      row.append(element('span', label), track);
+      chart.append(row);
+    }
+    return chart;
   }
 
   function showBasics(basics) {
     const list = element('ul');
     list.className = 'lift-list';
-    for (const label of ['Press de banca', 'Sentadilla', 'Peso muerto']) {
+    for (const [label, kind] of [['Press de banca', 'bench'], ['Sentadilla', 'squat'], ['Peso muerto', 'deadlift']]) {
       const row = element('li');
       const lift = basics.find(item => item.label === label);
       row.append(element('span', label));
       if (lift) {
+        row.dataset.lift = kind;
+        row.append(liftIllustration(kind));
         const { reps, weights, record } = lift;
         const before = weights[0];
         const after = weights.at(-1);
@@ -147,6 +193,7 @@
           ? 'A ' + reps + ' reps · ' + (delta > 0 ? '+' : '') + n(delta) + ' kg'
           : 'Mejor carga a ' + record.reps + ' reps · faltan sesiones comparables';
         row.append(element('strong', load), element('small', detail));
+        if (comparable) row.append(loadBars(before, after));
       } else {
         row.className = 'lift-missing';
         row.append(element('small', 'Sin series con carga este año'));
@@ -236,8 +283,11 @@
         (tied ? ' · Empatada con ' + n(tied) + (tied === 1 ? ' rutina más.' : ' rutinas más.') : ' bajo este nombre en Hevy.')
     });
     slides.push(
-      { theme: 'pink', title: '¿Y el día de pierna?', value: '', caption: '¿Cuántos días entrenaste sin registrar una serie de pierna?' + unclassified,
-        draw: () => showQuiz('pierna', dayOptions(s.withoutLegDays, s.dayCount), String(s.withoutLegDays), 'De ' + n(s.dayCount) + ' días en los que entrenaste, ' + n(s.withoutLegDays) + ' fueron sin pierna.') },
+      { theme: 'pink', title: '¿Cuántas semanas saltaste pierna?', value: '',
+        caption: 'Adivina cuántas semanas del año llevas sin una serie de pierna registrada. También cuentan las semanas en las que no entrenaste.' + unclassified,
+        draw: () => showQuiz('pierna', weekOptions(s.withoutLegs, s.calendar.length),
+          n(s.withoutLegs) + (s.withoutLegs === 1 ? ' semana' : ' semanas'),
+          'Semanas sin pierna de las ' + n(s.calendar.length) + ' analizadas. En ' + n(s.activeWithoutLegs) + ' de ellas sí entrenaste.') },
       { theme: 'violet', title: 'Tu calendario de pierna.', value: n(s.withoutLegs) + ' semanas', caption: 'Sin pierna registrada. En ' + n(s.activeWithoutLegs) + ' de ellas sí entrenaste.', draw: () => showWeeks(s.calendar) },
       { theme: 'lime', title: 'Entraste en racha.', value: n(s.streak) + (s.streak === 1 ? ' semana' : ' semanas'), caption: 'Tu mayor racha de semanas consecutivas con entrenamientos registrados.' }
     );

@@ -22,9 +22,9 @@ servidor ni una clave de Hevy y no transmite ni almacena el archivo.
   primeras tres y las últimas tres sesiones comparables. Los dos bloques usan
   el mismo ejercicio y número de repeticiones (de 1 a 12).
 - **Top 5.** Los ejercicios se ordenan por número de sesiones con series de trabajo.
-- **Pierna.** El quiz cuenta días de entrenamiento sin una serie de trabajo de
-  un ejercicio cuyo músculo principal sea de pierna. El calendario también
-  cuenta semanas sin pierna, incluidas las semanas sin ningún entrenamiento.
+- **Pierna.** El quiz y el calendario cuentan semanas sin series de trabajo de
+  ejercicios cuyo músculo principal sea de pierna. Se incluyen las semanas sin
+  ningún entrenamiento.
 - **Personalidad.** El perfil usa proporción de series con carga de pocas
   repeticiones, series por sesión, racha semanal o variedad de ejercicios.
 - **Volumen y carga.** El volumen suma peso por repeticiones. La serie más pesada

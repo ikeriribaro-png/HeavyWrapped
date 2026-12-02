@@ -65,7 +65,6 @@
     let lowRepSets = 0;
     let weightedSets = 0;
     let record = null;
-    const days = new Map();
     for (const workout of workouts) {
       months[Number(workout.date_day.slice(5, 7)) - 1]++;
       minutes += workout.duration_min;
@@ -75,15 +74,12 @@
       routines.get(key).sessions++;
       const week = weeks.get(monday(workout.date_day));
       week.active = true;
-      const day = days.get(workout.date_day) || { legs: false };
-      days.set(workout.date_day, day);
       const best = new Map();
       for (const set of workout.sets) {
         if (set.set_type === 'warmup') continue;
         sets++;
         if (set.muscle_group === 'Otro') unknown++;
         if (window.HevyCore.MUSCLE_ROLLUP_MAP[set.muscle_group] === 'Pierna') {
-          day.legs = true;
           week.legs = true;
         }
         volume += Math.max(0, set.weight_kg) * Math.max(0, set.reps);
@@ -139,7 +135,6 @@
       streak = Math.max(streak, currentStreak);
     }
     const calendar = [...weeks.values()];
-    const withoutLegDays = [...days.values()].filter(day => !day.legs).length;
     let personality = ['En exploración', 'Cada entrenamiento cuenta. Este es el comienzo de tu historia.'];
     if (workouts.length >= 5) {
       if (weightedSets >= 20 && lowRepSets / weightedSets >= .5) {
@@ -156,7 +151,7 @@
     }
     return {
       year, cutoff, workouts: workouts.length, minutes, sets, volume, unknown, months,
-      basics: basicProgress(workouts), ranked: ranked.slice(0, 5), improvements: improvements.slice(0, 3), favoriteRoutines, streak, calendar, record, personality, withoutLegDays, dayCount: days.size,
+      basics: basicProgress(workouts), ranked: ranked.slice(0, 5), improvements: improvements.slice(0, 3), favoriteRoutines, streak, calendar, record, personality,
       withoutLegs: calendar.filter(w => !w.legs).length,
       activeWithoutLegs: calendar.filter(w => w.active && !w.legs).length
     };
