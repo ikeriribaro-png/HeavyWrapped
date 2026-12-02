@@ -205,9 +205,14 @@ body:has(.experience:not([hidden])) main { width: min(100%, 480px); padding: .75
   border: clamp(8px, 2.4cqi, 22px) solid currentColor;
   border-radius: 50%;
   transform: rotate(-32deg) scaleX(.55);
+  animation: ring-drift 9s ease-in-out infinite alternate;
 }
-.story-art i:nth-child(2) { inset: 20%; opacity: .66; }
-.story-art i:nth-child(3) { inset: 32%; opacity: .42; }
+.story-art i:nth-child(2) { inset: 20%; opacity: .66; animation-delay: -3s; }
+.story-art i:nth-child(3) { inset: 32%; opacity: .42; animation-delay: -6s; }
+@keyframes ring-drift {
+  from { transform: rotate(-39deg) translateX(-3%) scaleX(.52); }
+  to { transform: rotate(-9deg) translateX(4%) scaleX(.75); }
+}
 .story[data-chapter="1"] .story-art { transform: translate(-12%, -8%) rotate(54deg) scale(1.1); }
 .story[data-chapter="2"] .story-art { transform: translate(5%, 17%) rotate(-24deg) scale(.93); }
 .story::before {
@@ -414,6 +419,7 @@ body:has(.experience:not([hidden])) main { width: min(100%, 480px); padding: .75
   .ranking li { gap: .42rem; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .story-art i { animation: none !important; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
   button:active:not(:disabled) { transform: none; }
   .poster img { transform: none; }

@@ -478,7 +478,8 @@
     landing.hidden = true;
     experience.hidden = false;
     changeYear();
-    story.focus();
+    if (matchMedia('(max-width: 720px), (pointer: coarse) and (max-width: 950px)').matches) enterFullscreen();
+    else story.focus();
   }
 
   function demoSessions() {
@@ -544,16 +545,21 @@
     updateFullscreen();
   }
 
-  fullscreenButton.addEventListener('click', async () => {
-    try {
-      if (document.fullscreenEnabled) await experience.requestFullscreen();
-      else experience.classList.add('expanded');
-    } catch {
+  async function enterFullscreen() {
+    if (document.fullscreenEnabled && navigator.userActivation?.isActive !== false) {
+      try {
+        await experience.requestFullscreen();
+      } catch {
+        experience.classList.add('expanded');
+      }
+    } else {
       experience.classList.add('expanded');
     }
     experience.scrollTop = 0;
     updateFullscreen();
-  });
+  }
+
+  fullscreenButton.addEventListener('click', enterFullscreen);
   closeFullscreenButton.addEventListener('click', exitFullscreen);
   document.addEventListener('fullscreenchange', updateFullscreen);
   experience.addEventListener('keydown', event => {
