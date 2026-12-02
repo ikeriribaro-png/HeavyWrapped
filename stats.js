@@ -8,6 +8,39 @@
     return time - ((new Date(time).getUTCDay() + 6) % 7) * dayMs;
   }
 
+  function basicProgress(workouts) {
+    const basics = new Map([
+      ['Bench Press (Barbell)', { label: 'Press de banca', sessions: [] }],
+      ['Squat (Barbell)', { label: 'Sentadilla', sessions: [] }],
+      ['Deadlift (Barbell)', { label: 'Peso muerto', sessions: [] }]
+    ]);
+    for (const workout of workouts) {
+      const byLift = new Map();
+      for (const set of workout.sets) {
+        if (set.set_type === 'warmup' || !(set.weight_kg > 0) || !(set.reps > 0)) continue;
+        const lift = basics.get(window.HevyCore.canonicalExercise(set.exercise_title));
+        if (!lift) continue;
+        if (!byLift.has(lift)) byLift.set(lift, new Map());
+        const loads = byLift.get(lift);
+        loads.set(set.reps, Math.max(loads.get(set.reps) || 0, set.weight_kg));
+      }
+      for (const [lift, loads] of byLift) lift.sessions.push(loads);
+    }
+    return [...basics.values()].filter(lift => lift.sessions.length).map(({ label, sessions }) => {
+      const history = new Map();
+      let record = { weight: 0 };
+      for (const loads of sessions) {
+        for (const [reps, weight] of loads) {
+          if (!history.has(reps)) history.set(reps, []);
+          history.get(reps).push(weight);
+          if (weight > record.weight) record = { weight, reps };
+        }
+      }
+      const [reps, weights] = [...history].sort((a, b) => b[1].length - a[1].length || a[0] - b[0])[0];
+      return { label, reps, weights, record };
+    });
+  }
+
   function summarize(sessions, year, today) {
     const start = year + '-01-01';
     const end = year + '-12-31';
@@ -113,7 +146,7 @@
     }
     return {
       year, cutoff, workouts: workouts.length, minutes, sets, volume, unknown, months,
-      ranked: ranked.slice(0, 5), improvement, streak, calendar, record, personality, withoutLegDays, dayCount: days.size,
+      basics: basicProgress(workouts), ranked: ranked.slice(0, 5), improvement, streak, calendar, record, personality, withoutLegDays, dayCount: days.size,
       withoutLegs: calendar.filter(w => !w.legs).length,
       activeWithoutLegs: calendar.filter(w => w.active && !w.legs).length
     };

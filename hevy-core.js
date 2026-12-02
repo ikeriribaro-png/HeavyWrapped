@@ -23,6 +23,14 @@
   }
 
   const SPANISH_EXERCISES = new Map([
+    ['bench press', 'Bench Press (Barbell)'],
+    ['squat', 'Squat (Barbell)'],
+    ['deadlift', 'Deadlift (Barbell)'],
+    ['peso muerto', 'Deadlift (Barbell)'],
+    ['peso muerto (barra)', 'Deadlift (Barbell)'],
+    ['peso muerto con barra', 'Deadlift (Barbell)'],
+    ['press banca', 'Bench Press (Barbell)'],
+    ['press de banca con barra', 'Bench Press (Barbell)'],
     ['sentadilla', 'Squat (Barbell)'],
     ['sentadilla (barra)', 'Squat (Barbell)'],
     ['sentadilla con barra', 'Squat (Barbell)'],
@@ -37,9 +45,13 @@
   ]);
   const EXERCISE_TITLES = new Map(Object.keys(EXERCISE_MUSCLE_MAP).map(title => [normalizeExerciseTitle(title), title]));
 
-  function exerciseMuscles(title) {
+  function canonicalExercise(title) {
     const normalized = normalizeExerciseTitle(title);
-    const match = EXERCISE_TITLES.get(normalized) || SPANISH_EXERCISES.get(normalized);
+    return EXERCISE_TITLES.get(normalized) || SPANISH_EXERCISES.get(normalized);
+  }
+
+  function exerciseMuscles(title) {
+    const match = canonicalExercise(title);
     return [EXERCISE_MUSCLE_MAP[match] || 'Otro', EXERCISE_SECONDARY_MUSCLES[match] || []];
   }
 
@@ -580,5 +592,5 @@
     };
   }
 
-  window.HevyCore = { parseCsv, EXERCISE_MUSCLE_MAP, EXERCISE_SECONDARY_MUSCLES, ORDERED_MUSCLE_GROUPS, MUSCLE_ROLLUP_MAP, ORDERED_ROUTINES, DEFAULT_BODYWEIGHT_KG, inferBiomechanics, calcBalancedWeight, calc1rm };
+  window.HevyCore = { parseCsv, canonicalExercise, EXERCISE_MUSCLE_MAP, EXERCISE_SECONDARY_MUSCLES, ORDERED_MUSCLE_GROUPS, MUSCLE_ROLLUP_MAP, ORDERED_ROUTINES, DEFAULT_BODYWEIGHT_KG, inferBiomechanics, calcBalancedWeight, calc1rm };
 })();

@@ -10,6 +10,7 @@
   <script defer src="exercise-catalog.js"></script>
   <script defer src="hevy-core.js"></script>
   <script defer src="stats.js"></script>
+  <script defer src="share.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -59,6 +60,11 @@
         <div class="story-art" aria-hidden="true"><i></i><i></i><i></i></div>
         <div class="story-mark" aria-hidden="true">✷</div>
       </article>
+      <section id="share-panel" hidden aria-label="Exportar resumen">
+        <p>Sube el PNG a tu historia de Instagram o guarda el PDF.</p>
+        <div id="share-actions"></div>
+        <p id="share-status" role="status"></p>
+      </section>
       <div class="controls">
         <button type="button" id="prev" class="secondary">← Anterior</button>
         <button type="button" id="next" class="primary">Siguiente →</button>

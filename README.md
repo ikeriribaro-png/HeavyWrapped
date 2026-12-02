@@ -38,3 +38,15 @@ Es un sitio estático. Para publicarlo con GitHub Pages, usa la raíz de la rama
 
 El lector de CSV y el catálogo proceden de [HevyAnalytics](https://github.com/ikeriribaro-png/HevyAnalytics)
 y se distribuyen bajo la licencia MIT incluida.
+
+## Compartir el Wrapped
+
+La última historia genera una tarjeta vertical de 1080 × 1920. Descarga el PNG
+para subirlo a Instagram Stories o el PDF para guardarlo o enviarlo. Si el
+dispositivo admite compartir archivos desde el navegador, también aparece
+**Compartir**. Los archivos se generan en el navegador.
+
+La historia de básicos aparece al registrar banca, sentadilla o peso muerto
+convencional con barra. Usa el número de repeticiones con más sesiones
+comparables y muestra la carga de la primera y de la última. Si no hay dos
+sesiones comparables, muestra la mejor carga registrada.

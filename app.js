@@ -127,6 +127,61 @@
     return options.sort((a, b) => a - b).map(String);
   }
 
+  function showBasics(basics) {
+    const list = element('ul');
+    list.className = 'lift-list';
+    for (const { label, reps, weights, record } of basics) {
+      const row = element('li');
+      const comparable = weights.length > 1;
+      const before = weights[0];
+      const after = weights.at(-1);
+      const load = comparable ? n(before) + ' → ' + n(after) + ' kg' : n(record.weight) + ' kg';
+      const detail = comparable
+        ? 'A ' + reps + ' reps · ' + (after > before ? '+' : '') + n(after - before) + ' kg'
+        : 'Mejor carga a ' + record.reps + ' reps · faltan sesiones comparables';
+      row.append(element('span', label), element('strong', load), element('small', detail));
+      list.append(row);
+    }
+    visual.append(list);
+  }
+
+  function showShare(stats) {
+    const { poster, encode, pdf, download } = window.WrappedShare;
+    const canvas = poster(stats, byId('source').textContent.startsWith('Demo'));
+    visual.append(canvas);
+    const actions = byId('share-actions');
+    const status = byId('share-status');
+    const filename = 'Hevy-Wrapped-' + stats.year;
+
+    function action(label, run) {
+      const button = element('button', label);
+      button.type = 'button';
+      button.className = actions.children.length ? 'secondary' : 'primary';
+      button.addEventListener('click', async () => {
+        status.textContent = '';
+        button.disabled = true;
+        try {
+          await run();
+        } catch (error) {
+          if (error.name !== 'AbortError') status.textContent = 'No se pudo completar. Prueba a descargar el archivo.';
+        } finally {
+          button.disabled = false;
+        }
+      });
+      actions.append(button);
+    }
+
+    action('Descargar PNG', async () => download(await encode(canvas, 'image/png'), filename + '.png'));
+    action('Descargar PDF', async () => download(await pdf(canvas), filename + '.pdf'));
+    if (navigator.share && navigator.canShare) {
+      encode(canvas, 'image/png').then(blob => {
+        if (!canvas.isConnected) return;
+        const files = [new File([blob], filename + '.png', { type: blob.type })];
+        if (navigator.canShare({ files })) action('Compartir', () => navigator.share({ files }));
+      }).catch(() => {});
+    }
+  }
+
   function buildSlides(s) {
     const { improvement, record, ranked } = s;
     const favorite = ranked[0];
@@ -141,6 +196,10 @@
         : 'No encontramos una subida comparable. Para comparar cargas hacen falta al menos seis sesiones del mismo ejercicio con series del mismo número de repeticiones (entre 1 y 12).',
       draw: improvement ? () => showLoads(improvement) : undefined }
     ];
+    if (s.basics.length) slides.push({
+      theme: 'blue', title: 'Tus básicos.', value: '', caption: 'De la primera a la última sesión comparable, a las mismas repeticiones.',
+      draw: () => showBasics(s.basics)
+    });
     const contenders = ranked.filter(exercise => !favorite || exercise.sessions < favorite.sessions).slice(0, 2);
     if (contenders.length) {
       const names = [favorite.title, ...contenders.map(exercise => exercise.title)].sort((a, b) => a.localeCompare(b, 'es'));
@@ -157,13 +216,7 @@
     slides.push(
       { theme: 'orange', title: 'Kilo a kilo.', value: n(s.volume) + ' kg', caption: 'Volumen acumulado (peso × repeticiones) de tus ' + n(s.sets) + ' series de trabajo.' },
       { theme: 'pink', title: 'Tu personalidad de gimnasio.', value: s.personality[0], caption: s.personality[1] },
-      { theme: 'violet', title: 'Así entrenaste en ' + s.year + '.', value: s.personality[0], caption: n(s.workouts) + ' entrenamientos · ' + n(s.sets) + ' series · ' + n(s.streak) + ' semanas de racha.', draw: () => {
-        if (answers.size) {
-          const label = element('p', 'Quiz · ' + correctAnswers.size + ' de ' + answers.size + ' acertadas');
-          label.className = 'quiz-score';
-          visual.append(label);
-        }
-      } }
+      { theme: 'violet', title: 'Tu resumen para compartir', value: '', caption: '', share: true, draw: () => showShare(s) }
     );
     return slides;
   }
@@ -174,6 +227,16 @@
     const content = story.querySelector('.story-content');
     story.dataset.theme = slide.theme;
     story.dataset.chapter = index % 3;
+    story.classList.toggle('share-story', Boolean(slide.share));
+    story.setAttribute('aria-label', slide.title);
+    if (slide.share) story.removeAttribute('aria-labelledby');
+    else story.setAttribute('aria-labelledby', 'headline');
+    byId('share-panel').hidden = !slide.share;
+    byId('share-actions').replaceChildren();
+    byId('share-status').textContent = '';
+    if (slide.share && answers.size) {
+      byId('share-status').textContent = 'Quiz · ' + correctAnswers.size + ' de ' + answers.size + ' acertadas';
+    }
     byId('chapter').textContent = 'HEVY WRAPPED / ' + yearSelect.value + ' / ' + (index + 1) + ' DE ' + slides.length;
     byId('headline').textContent = slide.title;
     byId('value').textContent = slide.value;
@@ -206,6 +269,7 @@
   function go(to) {
     index = to;
     render(true);
+    window.scrollTo(0, 0);
   }
 
   function changeYear() {
@@ -253,7 +317,7 @@
         const day = date.getUTCDate() + ' ' + months[date.getUTCMonth()] + ' 2025';
         const exercises = [week % 3 || offset < 2 ? 'Bench Press (Barbell)' : 'Squat (Barbell)', 'Lat Pulldown (Cable)'];
         if (offset === 0) exercises.push('Cable Fly Crossovers');
-        if (offset === 2) exercises.push('Bicep Curl (Dumbbell)');
+        if (offset === 2) exercises.push(week % 2 ? 'Deadlift (Barbell)' : 'Bicep Curl (Dumbbell)');
         if (offset === 1 && week % 4 !== 0) exercises.push('Leg Press (Machine)');
         exercises.forEach((name, i) => {
           for (let set = 0; set < 3; set++) {
