@@ -261,3 +261,19 @@ body:has(.experience:not([hidden])) main { max-width: 470px; }
 .progress-ranking-heading { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .48rem; align-items: baseline; }
 .progress-ranking-heading span { overflow-wrap: anywhere; }
 .progress-ranking-heading b { font-size: .75rem; white-space: nowrap; }
+
+.experience:is(:fullscreen, .expanded) {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  box-sizing: border-box;
+  background: radial-gradient(ellipse at 70% 8%, #32204c 0, transparent 47%), var(--bg);
+  padding: max(.6rem, env(safe-area-inset-top)) max(.6rem, env(safe-area-inset-right))
+    max(.6rem, env(safe-area-inset-bottom)) max(.6rem, env(safe-area-inset-left));
+}
+.experience:is(:fullscreen, .expanded) > * { width: min(100%, clamp(320px, 42dvh, 500px)); margin-inline: auto; }

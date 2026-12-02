@@ -304,6 +304,7 @@
     index = to;
     render(true);
     window.scrollTo(0, 0);
+    experience.scrollTop = 0;
   }
 
   function jumpTo(id) {
@@ -403,7 +404,42 @@
     }
   });
   byId('demo').addEventListener('click', () => open(demoSessions(), true));
-  byId('restart').addEventListener('click', () => {
+  const fullscreenButton = byId('fullscreen');
+
+  function updateFullscreen() {
+    const active = document.fullscreenElement === experience || experience.classList.contains('expanded');
+    fullscreenButton.setAttribute('aria-pressed', String(active));
+    fullscreenButton.textContent = active ? 'Salir de pantalla completa' : 'Pantalla completa';
+  }
+
+  async function exitFullscreen() {
+    experience.classList.remove('expanded');
+    if (document.fullscreenElement === experience) await document.exitFullscreen();
+    updateFullscreen();
+  }
+
+  fullscreenButton.addEventListener('click', async () => {
+    if (fullscreenButton.getAttribute('aria-pressed') === 'true') {
+      await exitFullscreen();
+      return;
+    }
+    try {
+      if (!document.fullscreenEnabled) throw new Error('Fullscreen unavailable');
+      await experience.requestFullscreen();
+    } catch {
+      experience.classList.add('expanded');
+    }
+    experience.scrollTop = 0;
+    updateFullscreen();
+  });
+
+  document.addEventListener('fullscreenchange', updateFullscreen);
+  experience.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && experience.classList.contains('expanded')) exitFullscreen();
+  });
+
+  byId('restart').addEventListener('click', async () => {
+    await exitFullscreen();
     sessions = [];
     slides = [];
     experience.hidden = true;
