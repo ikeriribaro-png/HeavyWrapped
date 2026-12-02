@@ -369,6 +369,37 @@
     }
   }
 
+  function timeStory({ minutes, timedWorkouts, workouts }) {
+    const slide = { theme: 'orange', title: 'Tu año en minutos.', value: '', caption: '' };
+    if (!timedWorkouts) {
+      slide.caption = 'El CSV no trae horarios suficientes para calcular cuánto tiempo entrenaste.';
+      return slide;
+    }
+
+    const unit = minutes === 1 ? ' minuto' : ' minutos';
+    const missing = workouts - timedWorkouts;
+    let punchline;
+    if (minutes < 600) punchline = '¿Has ido al gym? Igual fuiste cuando estaba cerrado.';
+    else if (minutes < 6000) punchline = '¿Mucha cháchara? El gym es para entrenar, no para socializar.';
+    else punchline = 'A este paso te dan las llaves del gym. Al salir, apaga la luz.';
+
+    return {
+      ...slide, value: n(minutes) + unit, count: minutes, unit,
+      caption: 'Espero que sea más que el tiempo que has pasado escuchando música.',
+      draw: () => {
+        const joke = element('p', punchline);
+        joke.className = 'training-time-punchline';
+        visual.append(joke);
+        if (missing > 0) {
+          const note = element('p', missing === 1 ? 'Total parcial. Falta la duración de una sesión.' :
+            'Total parcial. Faltan las duraciones de ' + n(missing) + ' sesiones.');
+          note.className = 'legend';
+          visual.append(note);
+        }
+      }
+    };
+  }
+
   function buildSlides(s) {
     const { improvements, record, ranked, favoriteRoutines, bestGroup, strengthComparison } = s;
     const favorite = ranked[0];
@@ -376,7 +407,8 @@
       .format(new Date(s.cutoff + 'T00:00:00Z'));
     const slides = [
       { theme: 'violet', title: 'El año que levantaste.', value: s.year, caption: 'Tu historia de entrenamiento, hasta el ' + date + '.' },
-      { theme: 'lime', title: 'Volviste por más.', value: n(s.workouts), count: s.workouts, caption: 'Entrenamientos registrados · ' + n(s.minutes / 60) + ' horas en total.', draw: () => showMonths(s.months) },
+      { theme: 'lime', title: 'Volviste por más.', value: n(s.workouts), count: s.workouts, caption: 'Entrenamientos registrados.', draw: () => showMonths(s.months) },
+      timeStory(s),
       ...(improvements.length ? [{ theme: 'blue', title: '¿Recuerdas con cuánto empezaste?', value: '', caption: '' }] : []),
       { theme: 'blue', title: 'Tus mayores progresos.', value: '', caption: improvements.length
         ? 'Tus mayores subidas porcentuales de carga. Cada fila compara las primeras tres y las últimas tres sesiones a las mismas repeticiones.'

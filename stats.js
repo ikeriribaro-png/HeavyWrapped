@@ -107,13 +107,17 @@
     const referenceMarks = new Map();
     let sets = 0;
     let minutes = 0;
+    let timedWorkouts = 0;
     let volume = 0;
     let lowRepSets = 0;
     let weightedSets = 0;
     let record = null;
     for (const workout of workouts) {
       months[Number(workout.date_day.slice(5, 7)) - 1]++;
-      minutes += workout.duration_min;
+      if (workout.duration_min > 0) {
+        minutes += workout.duration_min;
+        timedWorkouts++;
+      }
       const muscleSets = new Map();
       const week = weeks.get(monday(workout.date_day));
       week.active = true;
@@ -244,7 +248,7 @@
       }
     }
     return {
-      year, cutoff, workouts: workouts.length, minutes, sets, volume, months,
+      year, cutoff, workouts: workouts.length, minutes, timedWorkouts, sets, volume, months,
       basics: basicProgress(workouts), ranked: ranked.slice(0, 5), improvements: improvements.slice(0, 3), favoriteRoutines, streak, legWeeks, record, personality, bestGroup,
       strengthComparison: {
         count: referenceMarks.size,

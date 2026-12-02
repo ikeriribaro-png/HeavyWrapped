@@ -484,3 +484,17 @@ body:has(.experience:not([hidden])) main { width: min(100%, 480px); padding: .75
 .exercise-review label { display: grid; gap: .2rem; min-width: 0; overflow-wrap: anywhere; }
 .exercise-review select { width: 100%; font-size: .75rem; }
 .exercise-review button { justify-self: start; font-size: .76rem; }
+
+
+.training-time-punchline {
+  max-width: 29ch;
+  margin: 1.2rem 0 0;
+  padding: .8rem 1rem;
+  border-left: 2px solid var(--accent);
+  border-radius: 0 .65rem .65rem 0;
+  color: var(--accent);
+  background: #090b1233;
+  font-weight: 750;
+  line-height: 1.45;
+  animation: reveal .5s var(--ease) .85s both;
+}
