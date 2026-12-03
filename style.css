@@ -731,3 +731,21 @@ body:has(.experience:not([hidden])) main { width: min(100%, 480px); padding: .75
   line-height: 1.45;
   animation: reveal .5s var(--ease) .85s both;
 }
+
+/* Direct file-input hit area; keep a visible focus ring on the styled label. */
+.csv-picker {
+  position: relative; display: inline-flex; align-items: center; min-height: 44px;
+  padding: .67rem 1rem; border: 1px solid var(--lime); border-radius: 100vw;
+  font-weight: 750; cursor: pointer;
+}
+.csv-picker input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.csv-picker:focus-within { outline: 2px solid #fff; outline-offset: 4px; }
+.csv-picker:has(input:disabled) { opacity: .46; }
+.instagram-import {
+  margin-top: 1rem; max-width: 27rem; padding: .85rem;
+  font-size: .85rem; line-height: 1.45; color: var(--paper);
+  background: #ffffff0b; border: 1px solid var(--line); border-radius: .85rem;
+}
+.instagram-import p { margin: .35rem 0 .65rem; }
+.instagram-import p:empty { display: none; }
+#import-link { display: block; width: 100%; min-width: 0; margin-top: .5rem; padding: .45rem; font: inherit; }
