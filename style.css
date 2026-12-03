@@ -215,6 +215,13 @@ body:has(.experience:not([hidden])) main { width: min(100%, 480px); padding: .75
 .story-stat-number { display: grid; width: fit-content; gap: .09em; }
 .story-digits { overflow-wrap: anywhere; }
 .story-unit { font-size: .29em; line-height: 1.05; letter-spacing: .10em; }
+.story-teaser {
+  max-width: 33ch;
+  margin-top: 1.05rem;
+  animation: reveal .38s var(--ease) .22s both;
+}
+.story-teaser p { color: var(--soft); line-height: 1.45; margin: 0 0 .85rem; }
+.story-teaser button { border-color: var(--accent); color: var(--accent); }
 .story .caption > span { display: inline-block; animation: reveal .5s var(--ease) .29s both; }
 @keyframes stat-reveal {
   from { opacity: .15; transform: translateY(.23em) scale(.93); transform-origin: left center; }

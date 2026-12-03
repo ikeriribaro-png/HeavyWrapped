@@ -8,7 +8,7 @@ Hevy Wrapped convierte una exportación de entrenamientos de Hevy en un resumen 
 
 1. En Hevy, abre **Perfil → Ajustes → Exportar e importar datos** y exporta tus entrenamientos.
 2. En la web, pulsa **Importar CSV** y selecciona el archivo. También puedes probar **Ver demo** con datos ficticios.
-3. Recorre las historias tocando los lados de la pantalla o deslizando en móvil. En ordenador puedes usar los botones o las flechas del teclado. El selector de año permite consultar otros años del archivo.
+3. Recorre las historias tocando los lados de la pantalla o deslizando en móvil. En ordenador puedes usar los botones o las flechas del teclado. Algunas historias muestran una pista antes del dato; pulsa **Ver resultado ahora** para saltarte la espera. El selector de año permite consultar otros años del archivo.
 4. En la última historia, descarga el resumen como **PNG de 1080 × 1920** para Instagram Stories o como **PDF** para guardarlo o enviarlo.
 
 El CSV se procesa en tu navegador. Puedes usar la web sin cuenta ni clave de API. La aplicación no sube ni guarda tu archivo.

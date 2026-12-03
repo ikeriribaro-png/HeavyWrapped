@@ -16,12 +16,12 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="HeavyWrapped: Tu año en series. Tarjeta de demostración de 2025 con datos ficticios.">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="style.css?v=c572249ed5">
+  <link rel="stylesheet" href="style.css?v=0e12f4aec2">
   <script defer src="exercise-catalog.js?v=5baf150a73"></script>
   <script defer src="hevy-core.js?v=8727b63eac"></script>
   <script defer src="stats.js?v=1d850b393e"></script>
   <script defer src="share.js?v=133cfb4d13"></script>
-  <script defer src="app.js?v=e6a2476b7f"></script>
+  <script defer src="app.js?v=f72d2efc49"></script>
 </head>
 <body>
   <header class="site-header">
@@ -69,6 +69,11 @@
           <p class="eyebrow story-chapter" id="chapter"></p>
           <div class="story-content">
             <h1 id="headline"></h1>
+            <div class="story-teaser" id="teaser" hidden>
+              <p id="teaser-text"></p>
+              <button type="button" class="secondary" id="show-now">Ver resultado ahora</button>
+            </div>
+            <p class="sr-only" id="reveal-status" role="status"></p>
             <p class="value" id="value"></p>
             <p id="caption" class="caption"></p>
             <div id="visual" class="story-visual"></div>

@@ -10,6 +10,10 @@
   const storyFrame = story.parentElement;
   const storyContent = story.querySelector('.story-content');
   const visual = byId('visual');
+  const teaser = byId('teaser');
+  const showNow = byId('show-now');
+  const revealedSlides = new WeakSet();
+  let revealTimer;
   const yearSelect = byId('year');
   const file = byId('file');
   const sessionsByYear = new Map();
@@ -388,7 +392,7 @@
     else punchline = '¿Entrenas ahí o ya pagas alquiler?';
 
     return {
-      ...slide, value: n(minutes) + unit, count: minutes, unit,
+      ...slide, teaser: 'Una hora aquí, otra allá. ¿Cuánto crees que suman?', value: n(minutes) + unit, count: minutes, unit,
       caption: 'Espero que sea más que el tiempo que has pasado escuchando música.',
       draw: () => {
         const joke = element('p', punchline);
@@ -411,17 +415,16 @@
       .format(new Date(s.cutoff + 'T00:00:00Z'));
     const slides = [
       { theme: 'violet', title: 'El año que levantaste.', value: s.year, caption: 'Tu historia de entrenamiento, hasta el ' + date + '.' },
-      { theme: 'lime', title: 'Volviste por más.', value: n(s.workouts), count: s.workouts, caption: 'Entrenamientos registrados.', draw: () => showMonths(s.months) },
+      { theme: 'lime', title: 'Volviste por más.', teaser: 'Cada vez que volviste al gym quedó registrada. ¿Cuántas fueron?', value: n(s.workouts), count: s.workouts, caption: 'Entrenamientos registrados.', draw: () => showMonths(s.months) },
       timeStory(s),
-      ...(improvements.length ? [{ theme: 'blue', title: '¿Recuerdas con cuánto empezaste?', value: '', caption: '' }] : []),
-      { theme: 'blue', title: 'Tus mayores progresos.', value: '', caption: improvements.length
+      { theme: 'blue', title: 'Tus mayores progresos.', teaser: improvements.length ? 'A las mismas repes, ¿en qué ejercicio subiste más el peso?' : '', value: '', caption: improvements.length
         ? 'Tus mayores subidas porcentuales de carga. Cada fila compara las primeras tres y las últimas tres sesiones a las mismas repeticiones.'
         : 'No encontramos una subida comparable. Se necesitan seis sesiones del mismo ejercicio con el mismo número de repeticiones (entre 1 y 12).',
       draw: improvements.length ? () => showProgressRanking(improvements) : undefined }
     ];
     if (bestGroup) {
       slides.push({
-        theme: 'lime', title: 'El grupo que más progresó.', value: bestGroup.group,
+        theme: 'lime', title: 'El grupo que más progresó.', teaser: '¿Fue el músculo que más te gusta entrenar?', value: bestGroup.group,
         caption: 'Cambio mediano de carga en ' + n(bestGroup.count) + (bestGroup.count === 1 ? ' ejercicio comparable de ese grupo.' : ' ejercicios comparables de ese grupo.'),
         draw: () => {
           const gain = element('p', '+' + n(bestGroup.percent) + ' %');
@@ -485,12 +488,12 @@
           : legWeeks.trained ? 'Entrenaste sin registrar pierna. ' + legCaption
           : 'Todavía no hay semanas cerradas con entrenamientos.',
         draw: () => showWeeks(legWeeks) },
-      { theme: 'lime', title: 'Entraste en racha.', value: n(s.streak) + (s.streak === 1 ? ' semana' : ' semanas'), caption: 'Tu mayor racha de semanas consecutivas con entrenamientos registrados.' }
+      { theme: 'lime', title: 'Entraste en racha.', teaser: '¿Cuánto aguantaste sin faltar una semana?', value: n(s.streak) + (s.streak === 1 ? ' semana' : ' semanas'), caption: 'Tu mayor racha de semanas consecutivas con entrenamientos registrados.' }
     );
-    if (record) slides.push({ theme: 'blue', title: 'Tu carga más alta.', value: n(record.weight) + ' kg', count: record.weight, unit: ' kg', caption: record.title + ' · ' + n(record.reps) + ' repeticiones en tu serie más pesada.' });
+    if (record) slides.push({ theme: 'blue', title: 'Tu carga más alta.', teaser: 'Piensa en la serie que más pesó este año.', value: n(record.weight) + ' kg', count: record.weight, unit: ' kg', caption: record.title + ' · ' + n(record.reps) + ' repeticiones en tu serie más pesada.' });
     slides.push(
-      { theme: 'orange', title: 'Kilo a kilo.', value: n(s.volume) + ' kg', count: s.volume, unit: ' kg', caption: 'Volumen acumulado (peso × repeticiones) de tus ' + n(s.sets) + ' series de trabajo.' },
-      { theme: 'pink', title: 'Tu personalidad de gimnasio.', value: s.personality[0], caption: s.personality[1] },
+      { theme: 'orange', title: 'Kilo a kilo.', teaser: 'Si sumaras el peso de cada repetición, ¿cuántos kilos saldrían?', value: n(s.volume) + ' kg', count: s.volume, unit: ' kg', caption: 'Volumen acumulado (peso × repeticiones) de tus ' + n(s.sets) + ' series de trabajo.' },
+      { theme: 'pink', title: 'Tu personalidad de gimnasio.', teaser: 'Tus hábitos entrenando dan más pistas de las que crees.', value: s.personality[0], caption: s.personality[1] },
       { theme: 'violet', id: 'share', title: 'Tu resumen para compartir', value: '', caption: '', share: true, draw: () => showShare(s) }
     );
     return slides;
@@ -514,7 +517,7 @@
     }
   }
 
-  function revealValue(slide) {
+  function revealValue(slide, fast = false) {
     const value = byId('value');
     value.replaceChildren();
     const numeric = slide.count !== undefined;
@@ -544,10 +547,10 @@
     }
     value.append(readout, display);
     if (reducedMotion.matches) return;
-    const start = performance.now() + 210;
+    const start = performance.now() + (fast ? 0 : 210);
     function frame(time) {
       if (!counter.isConnected) return;
-      const progress = reducedMotion.matches ? 1 : Math.max(0, Math.min(1, (time - start) / 760));
+      const progress = reducedMotion.matches ? 1 : Math.max(0, Math.min(1, (time - start) / (fast ? 440 : 760)));
       const amount = slide.count * (1 - (1 - progress) ** 3);
       counter.textContent = progress === 1 ? n(slide.count) : n(Math.round(amount));
       if (progress < 1) requestAnimationFrame(frame);
@@ -555,7 +558,36 @@
     requestAnimationFrame(frame);
   }
 
+  function showResult(slide, announce = false) {
+    clearTimeout(revealTimer);
+    const restoreFocus = document.activeElement === showNow;
+    teaser.hidden = true;
+    byId('value').hidden = false;
+    byId('caption').hidden = false;
+    visual.hidden = false;
+    revealValue(slide, announce);
+    const caption = byId('caption');
+    caption.replaceChildren();
+    if (slide.caption) caption.append(element('span', slide.caption));
+    slide.draw?.();
+    if (restoreFocus) story.focus({ preventScroll: true });
+    if (announce) byId('reveal-status').textContent = slide.value || 'Resultado disponible.';
+  }
+
+  function finishReveal() {
+    const slide = slides[index];
+    if (!slide || teaser.hidden) return;
+    revealedSlides.add(slide);
+    showResult(slide, true);
+  }
+
+  showNow.addEventListener('click', finishReveal);
+  reducedMotion.addEventListener('change', event => {
+    if (event.matches) finishReveal();
+  });
+
   function render(focus = false) {
+    clearTimeout(revealTimer);
     const slide = slides[index];
     const progress = byId('progress');
     story.dataset.theme = slide.theme;
@@ -580,12 +612,20 @@
     headline.hidden = Boolean(slide.share);
     if (slide.share) headline.textContent = slide.title;
     else revealHeadline(headline, slide.title);
-    revealValue(slide);
-    const caption = byId('caption');
-    caption.replaceChildren();
-    if (slide.caption) caption.append(element('span', slide.caption));
+    byId('reveal-status').textContent = '';
+    byId('value').replaceChildren();
+    byId('caption').replaceChildren();
     visual.replaceChildren();
-    slide.draw?.();
+    if (slide.teaser && !reducedMotion.matches && !revealedSlides.has(slide)) {
+      byId('value').hidden = true;
+      byId('caption').hidden = true;
+      visual.hidden = true;
+      byId('teaser-text').textContent = slide.teaser;
+      teaser.hidden = false;
+      revealTimer = setTimeout(finishReveal, 1850);
+    } else {
+      showResult(slide);
+    }
 
     Array.from(progress.children).forEach((button, i) => {
       button.classList.toggle('seen', i < index);
@@ -803,6 +843,8 @@
   });
 
   byId('restart').addEventListener('click', async () => {
+    clearTimeout(revealTimer);
+    teaser.hidden = true;
     clearTransition();
     await exitFullscreen();
     sessionsByYear.clear();
