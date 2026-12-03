@@ -10,8 +10,6 @@
   const storyFrame = story.parentElement;
   const storyContent = story.querySelector('.story-content');
   const visual = byId('visual');
-  const revealedSlides = new WeakSet();
-  let revealTimer;
   const yearSelect = byId('year');
   const file = byId('file');
   const sessionsByYear = new Map();
@@ -494,12 +492,15 @@
       { theme: 'pink', title: 'Tu personalidad de gimnasio.', question: '¿Qué tipo de persona eres en el gym?', value: s.personality[0], caption: s.personality[1] },
       { theme: 'violet', id: 'share', title: 'Tu resumen para compartir', value: '', caption: '', share: true, draw: () => showShare(s) }
     );
-    return slides;
+    return slides.flatMap(({ question, ...result }) => question ? [
+      { theme: result.theme, title: question, value: '', caption: '', phase: 'question' },
+      { ...result, phase: 'answer' }
+    ] : [result]);
   }
 
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
-  function revealHeadline(headline, title) {
+  function revealHeadline(headline, title, phase) {
     headline.replaceChildren();
     let position = 0;
     for (const fragment of title.split(/(\s+)/)) {
@@ -510,12 +511,12 @@
       }
       const word = element('span', fragment);
       word.className = 'story-word';
-      word.style.setProperty('--word-delay', Math.min(position++, 11) * 34 + 'ms');
+      word.style.setProperty('--word-delay', Math.min(position++, 11) * (phase === 'question' ? 56 : 28) + 'ms');
       headline.append(word);
     }
   }
 
-  function revealValue(slide, fast = false) {
+  function revealValue(slide) {
     const value = byId('value');
     value.replaceChildren();
     const numeric = slide.count !== undefined;
@@ -545,10 +546,10 @@
     }
     value.append(readout, display);
     if (reducedMotion.matches) return;
-    const start = performance.now() + (fast ? 0 : 210);
+    const start = performance.now() + 210;
     function frame(time) {
       if (!counter.isConnected) return;
-      const progress = reducedMotion.matches ? 1 : Math.max(0, Math.min(1, (time - start) / (fast ? 440 : 760)));
+      const progress = reducedMotion.matches ? 1 : Math.max(0, Math.min(1, (time - start) / 760));
       const amount = slide.count * (1 - (1 - progress) ** 3);
       counter.textContent = progress === 1 ? n(slide.count) : n(Math.round(amount));
       if (progress < 1) requestAnimationFrame(frame);
@@ -556,37 +557,12 @@
     requestAnimationFrame(frame);
   }
 
-  function showResult(slide, announce = false) {
-    clearTimeout(revealTimer);
-    if (slide.question) story.dataset.reveal = 'answer';
-    else delete story.dataset.reveal;
-    byId('value').hidden = false;
-    byId('caption').hidden = false;
-    visual.hidden = false;
-    revealValue(slide, announce);
-    const caption = byId('caption');
-    caption.replaceChildren();
-    if (slide.caption) caption.append(element('span', slide.caption));
-    slide.draw?.();
-    if (announce) byId('reveal-status').textContent = slide.value || 'Resultado disponible.';
-  }
-
-  function finishReveal() {
-    const slide = slides[index];
-    if (!slide || story.dataset.reveal !== 'question') return;
-    revealedSlides.add(slide);
-    showResult(slide, true);
-  }
-
-  reducedMotion.addEventListener('change', event => {
-    if (event.matches) finishReveal();
-  });
-
   function render(focus = false) {
-    clearTimeout(revealTimer);
     const slide = slides[index];
     const progress = byId('progress');
     story.dataset.theme = slide.theme;
+    if (slide.phase) story.dataset.reveal = slide.phase;
+    else delete story.dataset.reveal;
     story.dataset.chapter = index % 3;
     story.dataset.layout = slide.basic ? 'basic' : slide.id || (slide.draw ? 'data' : 'hero');
     for (const id of ['basics', 'share']) {
@@ -594,8 +570,7 @@
       button.setAttribute('aria-pressed', String(id === 'basics' ? Boolean(slide.basic) : slide.id === id));
     }
     story.classList.toggle('share-story', Boolean(slide.share));
-    const title = slide.question || slide.title;
-    story.setAttribute('aria-label', title);
+    story.setAttribute('aria-label', slide.title);
     if (slide.share) story.removeAttribute('aria-labelledby');
     else story.setAttribute('aria-labelledby', 'headline');
     byId('share-panel').hidden = !slide.share;
@@ -608,20 +583,14 @@
     const headline = byId('headline');
     headline.hidden = Boolean(slide.share);
     if (slide.share) headline.textContent = slide.title;
-    else revealHeadline(headline, title);
-    byId('reveal-status').textContent = '';
-    byId('value').replaceChildren();
-    byId('caption').replaceChildren();
+    else revealHeadline(headline, slide.title, slide.phase);
+    revealValue(slide);
+    const caption = byId('caption');
+    caption.replaceChildren();
+    if (slide.caption) caption.append(element('span', slide.caption));
     visual.replaceChildren();
-    if (slide.question && !reducedMotion.matches && !revealedSlides.has(slide)) {
-      byId('value').hidden = true;
-      byId('caption').hidden = true;
-      visual.hidden = true;
-      story.dataset.reveal = 'question';
-      revealTimer = setTimeout(finishReveal, 2100);
-    } else {
-      showResult(slide);
-    }
+    visual.hidden = slide.phase === 'question';
+    slide.draw?.();
 
     Array.from(progress.children).forEach((button, i) => {
       button.classList.toggle('seen', i < index);
@@ -661,6 +630,8 @@
     const headlineStyle = getComputedStyle(byId('headline'));
     ghostHeadline.style.fontSize = headlineStyle.fontSize;
     ghostHeadline.style.maxWidth = headlineStyle.maxWidth;
+    ghostHeadline.style.color = headlineStyle.color;
+    ghostHeadline.style.transform = headlineStyle.transform;
     const canvas = storyContent.querySelector('canvas');
     if (canvas) ghost.querySelector('canvas').getContext('2d').drawImage(canvas, 0, 0);
     story.append(ghost);
@@ -670,6 +641,10 @@
   function go(to) {
     if (to === index) return;
     const motion = !reducedMotion.matches;
+    const direction = Math.sign(to - index);
+    const paired = Math.abs(to - index) === 1 &&
+      slides[Math.min(to, index)].phase === 'question' && slides[Math.max(to, index)].phase === 'answer';
+    story.querySelectorAll('.story-content-ghost').forEach(node => node.remove());
     const previous = motion ? captureContent() : undefined;
     storyContent.getAnimations().forEach(animation => animation.cancel());
 
@@ -678,6 +653,23 @@
     window.scrollTo(0, 0);
     experience.scrollTop = 0;
     if (!previous) return;
+
+    if (paired) {
+      const easing = 'cubic-bezier(.22,.74,.24,1)';
+      if (previous.ghost) {
+        const swipeOut = previous.ghost.animate([
+          { opacity: previous.opacity, transform: 'translate3d(0,0,0) scale(1)' },
+          { opacity: 0, transform: 'translate3d(' + -direction * 20 + '%,0,0) scale(.96)' }
+        ], { duration: 360, easing, fill: 'both' });
+        swipeOut.onfinish = () => previous.ghost.remove();
+      }
+      storyContent.animate([
+        { opacity: 0, transform: 'translate3d(' + direction * 24 + '%,0,0) scale(.96)' },
+        { opacity: .8, offset: .48 },
+        { opacity: 1, transform: 'translate3d(0,0,0) scale(1)' }
+      ], { duration: 540, delay: 95, easing, fill: 'backwards' });
+      return;
+    }
 
     const current = storyContent.getBoundingClientRect();
     const offset = Math.max(-55, Math.min(55, previous.bounds.top - current.top));
@@ -843,7 +835,6 @@
   });
 
   byId('restart').addEventListener('click', async () => {
-    clearTimeout(revealTimer);
     delete story.dataset.reveal;
     clearTransition();
     await exitFullscreen();

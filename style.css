@@ -186,11 +186,16 @@ body:has(.experience:not([hidden])) main { width: min(100%, 480px); padding: .75
 .story-word {
   display: inline-block;
   max-width: 100%;
-  animation: headline-reveal .58s var(--ease) calc(.08s + var(--word-delay)) both;
+  animation: headline-reveal .6s var(--ease) calc(.08s + var(--word-delay)) both;
+}
+.story[data-reveal="question"] .story-word {
+  animation-duration: .78s;
+  animation-delay: calc(.10s + var(--word-delay));
 }
 @keyframes headline-reveal {
-  from { opacity: .18; transform: translateY(.30em) skewY(4deg); clip-path: inset(0 -8% 72%); }
-  to { opacity: 1; transform: translateY(0) skewY(0); clip-path: inset(-12% -8% -18%); }
+  from { opacity: 0; transform: translate3d(0,.42em,0) skewY(4deg) scale(.95); }
+  67% { opacity: 1; transform: translate3d(0,-.045em,0) skewY(-.6deg) scale(1.015); }
+  to { opacity: 1; transform: translate3d(0,0,0) skewY(0) scale(1); }
 }
 .story .value {
   color: var(--accent);
@@ -215,6 +220,7 @@ body:has(.experience:not([hidden])) main { width: min(100%, 480px); padding: .75
 .story-stat-number { display: grid; width: fit-content; gap: .09em; }
 .story-digits { overflow-wrap: anywhere; }
 .story-unit { font-size: .29em; line-height: 1.05; letter-spacing: .10em; }
+.story[data-reveal="answer"] .story-unit { animation: reveal .52s var(--ease) .54s both; }
 .story[data-reveal] .story-content { align-self: center; }
 .story[data-reveal] h1 { max-width: 17ch; text-wrap: balance; }
 .story[data-reveal="question"] h1 {
@@ -225,16 +231,17 @@ body:has(.experience:not([hidden])) main { width: min(100%, 480px); padding: .75
 .story[data-reveal="answer"] h1 {
   color: var(--soft);
   font-size: clamp(1.6rem, 8cqi, 2.8rem);
-  transition: font-size .3s var(--ease), color .3s var(--ease);
 }
 @keyframes question-grow {
-  from { transform: scale(.79); }
+  from { transform: scale(.86); }
+  72% { transform: scale(1.018); }
   to { transform: scale(1); }
 }
 .story .caption > span { display: inline-block; animation: reveal .5s var(--ease) .29s both; }
 @keyframes stat-reveal {
-  from { opacity: .15; transform: translateY(.23em) scale(.93); transform-origin: left center; }
-  to { opacity: 1; transform: translateY(0) scale(1); transform-origin: left center; }
+  from { opacity: 0; transform: translate3d(0,.34em,0) scale(.88); transform-origin: left center; }
+  72% { opacity: 1; transform: translate3d(0,-.028em,0) scale(1.025); transform-origin: left center; }
+  to { opacity: 1; transform: translate3d(0,0,0) scale(1); transform-origin: left center; }
 }
 
 .story-atmosphere {
