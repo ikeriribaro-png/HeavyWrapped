@@ -518,14 +518,23 @@
   function fitVolumeValue() {
     const value = byId('value');
     const measure = value.querySelector('.volume-measure');
-    if (!measure || !value.clientWidth) return;
+    if (!measure || value.clientWidth < 4) return;
     value.style.removeProperty('font-size');
-    const available = value.clientWidth - 2;
-    const natural = measure.offsetWidth;
-    if (natural > available) {
-      const size = parseFloat(getComputedStyle(value).fontSize);
-      value.style.fontSize = (size * available / natural).toFixed(2) + 'px';
+    const available = value.clientWidth - 3;
+    let size = parseFloat(getComputedStyle(value).fontSize);
+    // Recheck because font substitution, fractional metrics and grid sizing can change the first ratio.
+    for (let pass = 0; pass < 3 && measure.offsetWidth > available; pass++) {
+      size = size * available / measure.offsetWidth;
+      value.style.fontSize = size.toFixed(2) + 'px';
     }
+  }
+
+  if (typeof ResizeObserver === 'function') {
+    // Observe the grid rather than its result so font changes cannot create a size loop.
+    const volumeObserver = new ResizeObserver(() => {
+      if (!experience.hidden) fitVolumeValue();
+    });
+    volumeObserver.observe(story);
   }
 
   window.addEventListener('resize', () => {
@@ -620,11 +629,9 @@
       measure.setAttribute('aria-hidden', 'true');
       value.append(measure);
       fitVolumeValue();
-      if (document.fonts?.status === 'loading') {
-        document.fonts.ready.then(() => {
-          if (measure.isConnected) fitVolumeValue();
-        });
-      }
+      const refit = () => { if (measure.isConnected) fitVolumeValue(); };
+      requestAnimationFrame(refit);
+      document.fonts?.ready.then(refit);
     }
     if (reducedMotion.matches) return;
     const start = performance.now() + timing[0];
