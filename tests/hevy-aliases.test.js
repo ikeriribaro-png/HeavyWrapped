@@ -11,6 +11,9 @@ test('lee los nombres nuevos de Hevy en ambos idiomas sin confundir variantes', 
   }
   const {parseCsv,canonicalExercise} = ctx.window.HevyCore;
   const aliases = [
+    ["Curl por detrás de la espalda (Polea)", "Behind the Back Curl (Cable)"],
+    ["Elevación de Gemelos a Una Pierna (Macuerna)", "Single Leg Standing Calf Raise (Dumbbell)"],
+    ["Press de Banca Inclinado (Máquina Smith)", "Incline Bench Press (Smith Machine)"],
     ["Extensiones a Una Pierna", "Single Leg Extensions"],
     ["Remo Sentado con Agarre en V (Cable)", "Seated Cable Row - V Grip (Cable)"],
     ["Elevación Lateral Sentado (Mancuerna)", "Seated Lateral Raise (Dumbbell)"],
