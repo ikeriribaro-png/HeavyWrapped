@@ -232,6 +232,37 @@ body:has(.experience:not([hidden])) main { width: min(100%, 480px); padding: .75
   color: var(--soft);
   font-size: clamp(1.6rem, 8cqi, 2.8rem);
 }
+.story-swipe-cue {
+  display: none;
+  align-items: center;
+  gap: .55rem;
+  color: var(--accent);
+  font-size: clamp(.85rem, 3.8cqi, 1rem);
+  font-weight: 750;
+  margin: 1.15rem 0 0;
+}
+.story[data-reveal="question"] .story-swipe-cue {
+  display: flex;
+  animation: swipe-cue-in .42s var(--ease) var(--swipe-cue-delay, 1.4s) both;
+}
+.swipe-touch { display: none; }
+.swipe-arrow {
+  flex: 0 0 auto;
+  font-size: 1.35em;
+  animation: swipe-arrow-nudge .8s var(--ease) calc(var(--swipe-cue-delay, 1.4s) + .42s) 2 both;
+}
+@media (pointer: coarse) {
+  .swipe-touch { display: inline; }
+  .swipe-desktop { display: none; }
+}
+@keyframes swipe-cue-in {
+  from { opacity: 0; transform: translate3d(0,8px,0); }
+  to { opacity: 1; transform: translate3d(0,0,0); }
+}
+@keyframes swipe-arrow-nudge {
+  0%, 100% { transform: translate3d(0,0,0); }
+  55% { transform: translate3d(7px,0,0); }
+}
 @keyframes question-grow {
   from { transform: scale(.86); }
   72% { transform: scale(1.018); }
@@ -552,7 +583,7 @@ body:has(.experience:not([hidden])) main { width: min(100%, 480px); padding: .75
 }
 @media (prefers-reduced-motion: reduce) {
   .poster-rank-cover { display: none; }
-  :is(.story-aura, .story-sweep, .story-art i, .story-word, .story-stat, .story .caption > span, .story[data-reveal="question"] h1) { animation: none !important; }
+  :is(.story-aura, .story-sweep, .story-art i, .story-word, .story-stat, .story-swipe-cue, .swipe-arrow, .story .caption > span, .story[data-reveal="question"] h1) { animation: none !important; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
   button:active:not(:disabled) { transform: none; }
   .poster img { transform: none; }

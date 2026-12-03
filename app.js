@@ -514,6 +514,10 @@
       word.style.setProperty('--word-delay', Math.min(position++, 11) * (phase === 'question' ? 56 : 28) + 'ms');
       headline.append(word);
     }
+    if (phase === 'question') {
+      // The cue follows the last word, not the start of the question.
+      story.style.setProperty('--swipe-cue-delay', (1000 + Math.min(Math.max(0, position - 1), 11) * 56) + 'ms');
+    }
   }
 
   function revealValue(slide) {
@@ -632,6 +636,10 @@
     ghostHeadline.style.maxWidth = headlineStyle.maxWidth;
     ghostHeadline.style.color = headlineStyle.color;
     ghostHeadline.style.transform = headlineStyle.transform;
+    const cueStyle = getComputedStyle(storyContent.querySelector('.story-swipe-cue'));
+    const ghostCue = ghost.querySelector('.story-swipe-cue');
+    ghostCue.style.display = cueStyle.display;
+    ghostCue.style.opacity = cueStyle.opacity;
     const canvas = storyContent.querySelector('canvas');
     if (canvas) ghost.querySelector('canvas').getContext('2d').drawImage(canvas, 0, 0);
     story.append(ghost);
