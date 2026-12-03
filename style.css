@@ -224,6 +224,7 @@ body:has(.experience:not([hidden])) main { width: min(100%, 480px); padding: .75
   overflow-wrap: anywhere;
   text-shadow: 0 2px 18px #09110b70;
 }
+.story h1, .story-word, .story-ink { transition-property: none; }
 .story-word {
   display: inline-block;
   max-width: 100%;
@@ -233,6 +234,7 @@ body:has(.experience:not([hidden])) main { width: min(100%, 480px); padding: .75
 .story-ink {
   display: inline-block;
   max-width: 100%;
+  white-space: nowrap;
   animation: var(--word-motion, headline-reveal) 560ms var(--type-ease) calc(70ms + var(--word-delay)) both;
 }
 .story[data-reveal="question"] .story-ink {
@@ -307,7 +309,7 @@ body:has(.experience:not([hidden])) main { width: min(100%, 480px); padding: .75
 }
 @keyframes swipe-arrow-nudge {
   0%, 100% { transform: translate3d(0,0,0); }
-  55% { transform: translate3d(-7px,0,0); }
+  55% { transform: translate3d(7px,0,0); }
 }
 @keyframes question-grow {
   from { transform: scale(.94); }

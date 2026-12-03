@@ -41,7 +41,7 @@
   justify-content: var(--caption-align, start);
 }
 .story-content[data-composition="cover"] {
-  --title-columns: 2 / 6;
+  --title-columns: 1 / -1;
   --title-align: center;
   --value-align: center;
   --caption-columns: 2 / 6;

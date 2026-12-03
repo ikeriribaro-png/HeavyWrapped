@@ -504,6 +504,21 @@
 
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
+  function fitHeadline(headline) {
+    headline.style.removeProperty('font-size');
+    if (headline.hidden || !headline.clientWidth) return;
+    const available = headline.clientWidth - 2;
+    const longest = Math.max(0, ...Array.from(headline.querySelectorAll('.story-ink'), word => word.scrollWidth));
+    if (longest > available) {
+      const size = parseFloat(getComputedStyle(headline).fontSize);
+      headline.style.fontSize = (size * available / longest).toFixed(2) + 'px';
+    }
+  }
+
+  window.addEventListener('resize', () => {
+    if (!experience.hidden) fitHeadline(byId('headline'));
+  });
+
   function revealHeadline(headline, title, phase, motion, cue) {
     headline.replaceChildren();
     const words = [];
@@ -522,6 +537,13 @@
       word.append(ink);
       headline.append(word);
       words.push(word);
+    }
+
+    fitHeadline(headline);
+    if (document.fonts?.status === 'loading') {
+      document.fonts.ready.then(() => {
+        if (!experience.hidden) fitHeadline(headline);
+      });
     }
 
     // Read the natural wrapping first. Words in the same line move as one phrase.
@@ -656,7 +678,10 @@
     const progress = handoff ? meterPosition() : 0;
     if (handoff) freezeQuestion();
     story.toggleAttribute('data-handoff', handoff);
-    if (slide.question) story.dataset.reveal = 'answer';
+    if (slide.question) {
+      story.dataset.reveal = 'answer';
+      fitHeadline(byId('headline'));
+    }
     const valueTime = revealValue(slide) || 0;
     const caption = byId('caption');
     if (slide.caption) caption.append(element('span', slide.caption));
