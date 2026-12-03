@@ -186,7 +186,7 @@ body:has(.experience:not([hidden])) main { width: min(100%, 480px); padding: .75
 .story-word {
   display: inline-block;
   max-width: 100%;
-  animation: headline-reveal .6s var(--ease) calc(.08s + var(--word-delay)) both;
+  animation: var(--word-motion, headline-reveal) .6s var(--ease) calc(.08s + var(--word-delay)) both;
 }
 .story[data-reveal="question"] .story-word {
   animation-duration: .78s;
@@ -215,7 +215,7 @@ body:has(.experience:not([hidden])) main { width: min(100%, 480px); padding: .75
 .story-stat {
   display: inline-block;
   max-width: 100%;
-  animation: stat-reveal .66s var(--ease) .22s both;
+  animation: var(--stat-motion, stat-reveal) .66s var(--ease) .22s both;
 }
 .story-stat-number { display: grid; width: fit-content; gap: .09em; }
 .story-digits { overflow-wrap: anywhere; }
@@ -241,7 +241,7 @@ body:has(.experience:not([hidden])) main { width: min(100%, 480px); padding: .75
   font-weight: 750;
   margin: 1.15rem 0 0;
 }
-.story[data-reveal="question"] .story-swipe-cue {
+.story[data-swipe-cue] .story-swipe-cue {
   display: flex;
   animation: swipe-cue-in .42s var(--ease) var(--swipe-cue-delay, 1.4s) both;
 }
@@ -253,6 +253,7 @@ body:has(.experience:not([hidden])) main { width: min(100%, 480px); padding: .75
 }
 @media (pointer: coarse) {
   .swipe-touch { display: inline; }
+  .swipe-arrow { --swipe-nudge: -7px; }
   .swipe-desktop { display: none; }
 }
 @keyframes swipe-cue-in {
@@ -261,7 +262,7 @@ body:has(.experience:not([hidden])) main { width: min(100%, 480px); padding: .75
 }
 @keyframes swipe-arrow-nudge {
   0%, 100% { transform: translate3d(0,0,0); }
-  55% { transform: translate3d(7px,0,0); }
+  55% { transform: translate3d(var(--swipe-nudge, 7px),0,0); }
 }
 @keyframes question-grow {
   from { transform: scale(.86); }
@@ -273,6 +274,42 @@ body:has(.experience:not([hidden])) main { width: min(100%, 480px); padding: .75
   from { opacity: 0; transform: translate3d(0,.34em,0) scale(.88); transform-origin: left center; }
   72% { opacity: 1; transform: translate3d(0,-.028em,0) scale(1.025); transform-origin: left center; }
   to { opacity: 1; transform: translate3d(0,0,0) scale(1); transform-origin: left center; }
+}
+
+/* The entrance follows the story: time drifts in, progress climbs,
+   records hit, volume sweeps and the personality lands like a stamp. */
+.story[data-motion="tick"] { --word-motion: clock-in; --stat-motion: clock-in; }
+.story[data-motion="climb"] { --word-motion: climb-in; --stat-motion: climb-in; }
+.story[data-motion="impact"] { --word-motion: impact-in; --stat-motion: impact-in; }
+.story[data-motion="sweep"] { --word-motion: sweep-in; --stat-motion: sweep-in; }
+.story[data-motion="stamp"] { --word-motion: stamp-in; --stat-motion: stamp-in; }
+.story[data-motion="whisper"] { --word-motion: whisper-in; }
+
+@keyframes clock-in {
+  from { opacity: 0; transform: translate3d(.45em,0,0) scale(.96); }
+  to { opacity: 1; transform: translate3d(0,0,0) scale(1); }
+}
+@keyframes climb-in {
+  from { opacity: 0; transform: translate3d(-.12em,.56em,0); }
+  to { opacity: 1; transform: translate3d(0,0,0); }
+}
+@keyframes impact-in {
+  from { opacity: 0; transform: scale(1.13) translate3d(0,-.17em,0); }
+  60% { opacity: 1; transform: scale(.975) translate3d(0,.026em,0); }
+  to { opacity: 1; transform: scale(1) translate3d(0,0,0); }
+}
+@keyframes sweep-in {
+  from { opacity: 0; transform: translate3d(-.5em,0,0) skewX(-5deg); }
+  to { opacity: 1; transform: translate3d(0,0,0) skewX(0); }
+}
+@keyframes stamp-in {
+  from { opacity: 0; transform: rotate(-6deg) scale(.86); }
+  70% { opacity: 1; transform: rotate(1deg) scale(1.025); }
+  to { opacity: 1; transform: rotate(0) scale(1); }
+}
+@keyframes whisper-in {
+  from { opacity: 0; transform: translate3d(0,-.20em,0) scale(.99); }
+  to { opacity: 1; transform: translate3d(0,0,0) scale(1); }
 }
 
 .story-atmosphere {

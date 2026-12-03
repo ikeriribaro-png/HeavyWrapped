@@ -10,6 +10,8 @@
   const storyFrame = story.parentElement;
   const storyContent = story.querySelector('.story-content');
   const visual = byId('visual');
+  const revealedSlides = new WeakSet();
+  let revealTimer;
   const yearSelect = byId('year');
   const file = byId('file');
   const sessionsByYear = new Map();
@@ -371,7 +373,7 @@
   }
 
   function timeStory({ minutes, timedWorkouts, workouts }) {
-    const slide = { theme: 'orange', title: 'Tu año en minutos.', value: '', caption: '' };
+    const slide = { theme: 'orange', title: 'Tu año en minutos.', motion: 'tick', value: '', caption: '' };
     if (!timedWorkouts) {
       slide.caption = 'El CSV no trae horarios suficientes para calcular cuánto tiempo entrenaste.';
       return slide;
@@ -413,14 +415,14 @@
       { theme: 'violet', title: 'El año que levantaste.', value: s.year, caption: 'Tu historia de entrenamiento, hasta el ' + date + '.' },
       { theme: 'lime', title: 'Volviste por más.', question: '¿Cuántas veces fuiste a entrenar?', value: n(s.workouts), count: s.workouts, caption: 'Entrenamientos registrados.', draw: () => showMonths(s.months) },
       timeStory(s),
-      { theme: 'blue', title: 'Tus mayores progresos.', question: improvements.length ? '¿En qué ejercicio subiste más peso?' : '', value: '', caption: improvements.length
+      { theme: 'blue', title: 'Tus mayores progresos.', motion: 'climb', question: improvements.length ? '¿En qué ejercicio subiste más peso?' : '', value: '', caption: improvements.length
         ? 'Tus mayores subidas porcentuales de carga. Cada fila compara las primeras tres y las últimas tres sesiones a las mismas repeticiones.'
         : 'No encontramos una subida comparable. Se necesitan seis sesiones del mismo ejercicio con el mismo número de repeticiones (entre 1 y 12).',
       draw: improvements.length ? () => showProgressRanking(improvements) : undefined }
     ];
     if (bestGroup) {
       slides.push({
-        theme: 'lime', title: 'El grupo que más progresó.', question: '¿Qué grupo muscular mejoró más?', value: bestGroup.group,
+        theme: 'lime', title: 'El grupo que más progresó.', motion: 'climb', question: '¿Qué grupo muscular mejoró más?', value: bestGroup.group,
         caption: 'Cambio mediano de carga en ' + n(bestGroup.count) + (bestGroup.count === 1 ? ' ejercicio comparable de ese grupo.' : ' ejercicios comparables de ese grupo.'),
         draw: () => {
           const gain = element('p', '+' + n(bestGroup.percent) + ' %');
@@ -452,7 +454,7 @@
     const contenders = ranked.filter(exercise => !favorite || exercise.sessions < favorite.sessions).slice(0, 2);
     if (contenders.length) {
       const names = [favorite.title, ...contenders.map(exercise => exercise.title)].sort((a, b) => a.localeCompare(b, 'es'));
-      slides.push({ theme: 'pink', title: 'Hay un ejercicio al que siempre volvías.', value: '', caption: '' });
+      slides.push({ theme: 'pink', title: 'Hay un ejercicio al que siempre volvías.', cue: true, motion: 'whisper', value: '', caption: '' });
       slides.push({ theme: 'pink', title: '¿Cuál fue tu favorito?', value: '', caption: 'Adivina qué ejercicio apareció en más entrenamientos.', draw: () => showQuiz('favorito', names, favorite.title, 'Lo hiciste en ' + n(favorite.sessions) + ' sesiones.') });
     }
     slides.push({ theme: 'orange', title: 'Tus más repetidos.', value: ranked.length ? 'Top ' + ranked.length : '', caption: ranked.length ? 'Las sesiones en las que apareció cada ejercicio.' : 'No se registraron series de trabajo.', draw: () => showRanking(ranked) });
@@ -469,7 +471,7 @@
     const skipped = n(legWeeks.skipped) + (legWeeks.skipped === 1 ? ' semana' : ' semanas');
     const legCaption = 'De las ' + n(legWeeks.trained) + ' semanas cerradas con entrenamientos y resultado conocido.';
     if (legWeeks.trained && !legWeeks.pending) {
-      slides.push({ theme: 'pink', title: 'Ahora toca ser sincero.', value: '', caption: '' });
+      slides.push({ theme: 'pink', title: 'Ahora toca ser sincero.', cue: true, motion: 'impact', value: '', caption: '' });
       slides.push({
         theme: 'pink', title: '¿Cuántas semanas saltaste pierna?', value: '',
         caption: 'Piensa en las semanas de lunes a domingo en las que entrenaste. ¿En cuántas faltó una serie de trabajo de pierna? La semana en curso queda fuera.',
@@ -486,23 +488,22 @@
         draw: () => showWeeks(legWeeks) },
       { theme: 'lime', title: 'Entraste en racha.', question: '¿Cuántas semanas entrenaste seguidas?', value: n(s.streak) + (s.streak === 1 ? ' semana' : ' semanas'), caption: 'Tu mayor racha de semanas consecutivas con entrenamientos registrados.' }
     );
-    if (record) slides.push({ theme: 'blue', title: 'Tu carga más alta.', question: '¿Cuál fue tu serie más pesada?', value: n(record.weight) + ' kg', count: record.weight, unit: ' kg', caption: record.title + ' · ' + n(record.reps) + ' repeticiones en tu serie más pesada.' });
+    if (record) slides.push({ theme: 'blue', title: 'Tu carga más alta.', motion: 'impact', question: '¿Cuál fue tu serie más pesada?', value: n(record.weight) + ' kg', count: record.weight, unit: ' kg', caption: record.title + ' · ' + n(record.reps) + ' repeticiones en tu serie más pesada.' });
     slides.push(
-      { theme: 'orange', title: 'Kilo a kilo.', question: '¿Cuánto levantaste si sumas todas tus repes?', value: n(s.volume) + ' kg', count: s.volume, unit: ' kg', caption: 'Volumen acumulado (peso × repeticiones) de tus ' + n(s.sets) + ' series de trabajo.' },
-      { theme: 'pink', title: 'Tu personalidad de gimnasio.', question: '¿Qué tipo de persona eres en el gym?', value: s.personality[0], caption: s.personality[1] },
+      { theme: 'orange', title: 'Kilo a kilo.', motion: 'sweep', question: '¿Cuánto levantaste si sumas todas tus repes?', value: n(s.volume) + ' kg', count: s.volume, unit: ' kg', caption: 'Volumen acumulado (peso × repeticiones) de tus ' + n(s.sets) + ' series de trabajo.' },
+      { theme: 'pink', title: 'Tu personalidad de gimnasio.', motion: 'stamp', question: '¿Qué tipo de persona eres en el gym?', value: s.personality[0], caption: s.personality[1] },
       { theme: 'violet', id: 'share', title: 'Tu resumen para compartir', value: '', caption: '', share: true, draw: () => showShare(s) }
     );
-    return slides.flatMap(({ question, ...result }) => question ? [
-      { theme: result.theme, title: question, value: '', caption: '', phase: 'question' },
-      { ...result, phase: 'answer' }
-    ] : [result]);
+    return slides;
   }
 
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
-  function revealHeadline(headline, title, phase) {
+  function revealHeadline(headline, title, phase, motion, cue) {
     headline.replaceChildren();
     let position = 0;
+    const step = ({ tick: 40, climb: 51, impact: 25, sweep: 43, stamp: 31, whisper: 62 })[motion] ??
+      (phase === 'question' ? 50 : 28);
     for (const fragment of title.split(/(\s+)/)) {
       if (!fragment) continue;
       if (/^\s+$/.test(fragment)) {
@@ -511,12 +512,12 @@
       }
       const word = element('span', fragment);
       word.className = 'story-word';
-      word.style.setProperty('--word-delay', Math.min(position++, 11) * (phase === 'question' ? 56 : 28) + 'ms');
+      word.style.setProperty('--word-delay', Math.min(position++, 11) * step + 'ms');
       headline.append(word);
     }
-    if (phase === 'question') {
-      // The cue follows the last word, not the start of the question.
-      story.style.setProperty('--swipe-cue-delay', (1000 + Math.min(Math.max(0, position - 1), 11) * 56) + 'ms');
+    if (cue) {
+      // The cue follows the final word: 100 ms delay, 780 ms of motion and a short pause.
+      story.style.setProperty('--swipe-cue-delay', (1000 + Math.min(Math.max(0, position - 1), 11) * step) + 'ms');
     }
   }
 
@@ -550,10 +551,11 @@
     }
     value.append(readout, display);
     if (reducedMotion.matches) return;
-    const start = performance.now() + 210;
+    const timing = ({ tick: [150, 1000], impact: [100, 430], sweep: [155, 820] })[slide.motion] || [210, 760];
+    const start = performance.now() + timing[0];
     function frame(time) {
       if (!counter.isConnected) return;
-      const progress = reducedMotion.matches ? 1 : Math.max(0, Math.min(1, (time - start) / 760));
+      const progress = reducedMotion.matches ? 1 : Math.max(0, Math.min(1, (time - start) / timing[1]));
       const amount = slide.count * (1 - (1 - progress) ** 3);
       counter.textContent = progress === 1 ? n(slide.count) : n(Math.round(amount));
       if (progress < 1) requestAnimationFrame(frame);
@@ -561,12 +563,40 @@
     requestAnimationFrame(frame);
   }
 
+  function showResult(slide, announce = false) {
+    if (slide.question) story.dataset.reveal = 'answer';
+    revealValue(slide);
+    const caption = byId('caption');
+    if (slide.caption) caption.append(element('span', slide.caption));
+    visual.hidden = false;
+    slide.draw?.();
+    if (announce) byId('reveal-status').textContent = slide.value || 'Resultado disponible.';
+  }
+
+  function finishReveal() {
+    clearTimeout(revealTimer);
+    const slide = slides[index];
+    if (!slide?.question || story.dataset.reveal !== 'question') return;
+    revealedSlides.add(slide);
+    showResult(slide, true);
+  }
+
+  reducedMotion.addEventListener('change', event => {
+    if (event.matches) finishReveal();
+  });
+
   function render(focus = false) {
+    clearTimeout(revealTimer);
     const slide = slides[index];
     const progress = byId('progress');
     story.dataset.theme = slide.theme;
-    if (slide.phase) story.dataset.reveal = slide.phase;
+    const waiting = slide.question && !reducedMotion.matches && !revealedSlides.has(slide);
+    const phase = slide.cue || waiting ? 'question' : slide.question ? 'answer' : null;
+    const motion = slide.motion || (slide.basic ? 'climb' : slide.id === 'leg-calendar' ? 'sweep' : 'rise');
+    if (phase) story.dataset.reveal = phase;
     else delete story.dataset.reveal;
+    story.dataset.motion = motion;
+    story.toggleAttribute('data-swipe-cue', Boolean(slide.cue));
     story.dataset.chapter = index % 3;
     story.dataset.layout = slide.basic ? 'basic' : slide.id || (slide.draw ? 'data' : 'hero');
     for (const id of ['basics', 'share']) {
@@ -574,7 +604,8 @@
       button.setAttribute('aria-pressed', String(id === 'basics' ? Boolean(slide.basic) : slide.id === id));
     }
     story.classList.toggle('share-story', Boolean(slide.share));
-    story.setAttribute('aria-label', slide.title);
+    const title = slide.question || slide.title;
+    story.setAttribute('aria-label', title);
     if (slide.share) story.removeAttribute('aria-labelledby');
     else story.setAttribute('aria-labelledby', 'headline');
     byId('share-panel').hidden = !slide.share;
@@ -587,14 +618,14 @@
     const headline = byId('headline');
     headline.hidden = Boolean(slide.share);
     if (slide.share) headline.textContent = slide.title;
-    else revealHeadline(headline, slide.title, slide.phase);
-    revealValue(slide);
-    const caption = byId('caption');
-    caption.replaceChildren();
-    if (slide.caption) caption.append(element('span', slide.caption));
+    else revealHeadline(headline, title, phase, motion, slide.cue);
+    byId('reveal-status').textContent = '';
+    byId('value').replaceChildren();
+    byId('caption').replaceChildren();
     visual.replaceChildren();
-    visual.hidden = slide.phase === 'question';
-    slide.draw?.();
+    visual.hidden = true;
+    if (waiting) revealTimer = setTimeout(finishReveal, 1850);
+    else showResult(slide);
 
     Array.from(progress.children).forEach((button, i) => {
       button.classList.toggle('seen', i < index);
@@ -650,8 +681,7 @@
     if (to === index) return;
     const motion = !reducedMotion.matches;
     const direction = Math.sign(to - index);
-    const paired = Math.abs(to - index) === 1 &&
-      slides[Math.min(to, index)].phase === 'question' && slides[Math.max(to, index)].phase === 'answer';
+    const paired = Math.abs(to - index) === 1 && slides[Math.min(to, index)].cue;
     story.querySelectorAll('.story-content-ghost').forEach(node => node.remove());
     const previous = motion ? captureContent() : undefined;
     storyContent.getAnimations().forEach(animation => animation.cancel());
@@ -843,6 +873,7 @@
   });
 
   byId('restart').addEventListener('click', async () => {
+    clearTimeout(revealTimer);
     delete story.dataset.reveal;
     clearTransition();
     await exitFullscreen();
