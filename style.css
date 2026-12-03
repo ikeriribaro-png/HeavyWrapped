@@ -55,6 +55,8 @@ main { padding-block: 1rem 2.4rem; }
 .intro h1 { font-size: clamp(4.15rem, 8.65vw, 8.2rem); letter-spacing: -.025em; }
 .intro h1 em { font-style: normal; color: var(--lime); white-space: nowrap; }
 .description { color: var(--muted); font-size: clamp(1rem, 2vw, 1.13rem); max-width: 24rem; line-height: 1.55; margin: 1.5rem 0 1.65rem; }
+.project-credit { color: var(--muted); font-size: .85rem; line-height: 1.5; margin: 1rem 0 0; }
+.project-credit a { text-decoration: underline; text-underline-offset: .15em; }
 .actions, .toolbar, .controls, #share-actions { display: flex; align-items: center; gap: .55rem; flex-wrap: wrap; }
 button, select {
   border-radius: 100vw;

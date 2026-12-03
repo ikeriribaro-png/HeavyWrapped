@@ -99,15 +99,14 @@
     details.className = 'exercise-review';
     details.append(element('summary', 'Clasificar ejercicios (' + n(titles.length) + ')'));
     const form = element('form');
-    const groups = [window.HevyWrapped.quadExtension, ...Object.keys(window.HevyCore.MUSCLE_ROLLUP_MAP)];
+    const groups = Object.keys(window.HevyCore.MUSCLE_ROLLUP_MAP);
     const fields = new Map();
     for (const title of titles) {
       const label = element('label');
       const select = element('select');
       select.setAttribute('aria-label', title);
       for (const group of ['', ...groups]) {
-        const label = group === window.HevyWrapped.quadExtension ? 'Extensión de cuádriceps' :
-          group === 'Otro' ? 'Otro, sin trabajo de pierna' : group || 'Elegir músculo principal';
+        const label = group === 'Otro' ? 'Otro, sin trabajo de pierna' : group || 'Elegir músculo principal';
         const option = element('option', label);
         option.value = group;
         select.append(option);
