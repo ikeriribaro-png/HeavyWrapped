@@ -273,6 +273,7 @@
     svg.setAttribute('viewBox', '0 0 80 60');
     svg.setAttribute('aria-hidden', 'true');
     svg.setAttribute('class', 'lift-illustration');
+    svg.setAttribute('data-ambient-motion', '');
     function shape(tag, attrs, parent = svg) {
       const node = document.createElementNS(svgNS, tag);
       for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value);
@@ -589,8 +590,10 @@
 
   function remainingMotion(minimum = 0) {
     return storyContent.getAnimations({ subtree: true }).reduce((longest, animation) => {
-      if (animation.playState === 'finished') return longest;
-      const end = animation.effect?.getComputedTiming().endTime;
+      const effect = animation.effect;
+      // The meter describes the reveal, not the movement that keeps decorating an open story.
+      if (animation.playState === 'finished' || effect?.target?.closest?.('[data-ambient-motion]')) return longest;
+      const end = effect?.getComputedTiming().endTime;
       const elapsed = Number(animation.currentTime) || 0;
       return Number.isFinite(end) ? Math.max(longest, end - elapsed) : longest;
     }, minimum);
@@ -1002,6 +1005,23 @@
   const interactive = 'button, a, input, select, textarea, summary, [role="button"]';
   let touchStart;
   let lastSwipe = -Infinity;
+  let cueDrag;
+  storyFrame.addEventListener('pointerdown', event => {
+    if (event.pointerType !== 'mouse' || event.button !== 0 ||
+        !slides[index]?.cue || event.target.closest(interactive)) return;
+    cueDrag = { id: event.pointerId, x: event.clientX, y: event.clientY, slide: slides[index] };
+  });
+  window.addEventListener('pointerup', event => {
+    if (cueDrag?.id !== event.pointerId) return;
+    const start = cueDrag;
+    cueDrag = null;
+    const left = start.x - event.clientX;
+    if (slides[index] !== start.slide || left < 55 || left < Math.abs(event.clientY - start.y) * 1.5) return;
+    lastSwipe = performance.now();
+    moveStory(1);
+  });
+  window.addEventListener('pointercancel', () => { cueDrag = null; });
+  window.addEventListener('blur', () => { cueDrag = null; });
   storyFrame.addEventListener('touchstart', event => {
     if (event.touches.length !== 1 || event.target.closest(interactive)) {
       touchStart = null;
