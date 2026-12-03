@@ -273,6 +273,7 @@
     svg.setAttribute('viewBox', '0 0 80 60');
     svg.setAttribute('aria-hidden', 'true');
     svg.setAttribute('class', 'lift-illustration');
+    svg.setAttribute('data-ambient-motion', '');
     function shape(tag, attrs, parent = svg) {
       const node = document.createElementNS(svgNS, tag);
       for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value);
@@ -377,7 +378,7 @@
   }
 
   function timeStory({ minutes, timedWorkouts, workouts }) {
-    const slide = { theme: 'orange', title: 'Tu año en minutos.', motion: 'tick', value: '', caption: '' };
+    const slide = { theme: 'orange', composition: 'clock', title: 'Tu año en minutos.', motion: 'tick', value: '', caption: '' };
     if (!timedWorkouts) {
       slide.caption = 'El CSV no trae horarios suficientes para calcular cuánto tiempo entrenaste.';
       return slide;
@@ -416,17 +417,17 @@
     const date = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
       .format(new Date(s.cutoff + 'T00:00:00Z'));
     const slides = [
-      { theme: 'violet', title: 'El año que levantaste.', value: s.year, caption: 'Tu historia de entrenamiento, hasta el ' + date + '.' },
-      { theme: 'lime', title: 'Volviste por más.', question: '¿Cuántas veces fuiste a entrenar?', value: n(s.workouts), count: s.workouts, caption: 'Entrenamientos registrados.', draw: () => showMonths(s.months) },
+      { theme: 'violet', composition: 'cover', title: 'El año que levantaste.', value: s.year, caption: 'Tu historia de entrenamiento, hasta el ' + date + '.' },
+      { theme: 'lime', composition: 'attendance', title: 'Volviste por más.', question: '¿Cuántas veces fuiste a entrenar?', value: n(s.workouts), count: s.workouts, caption: 'Entrenamientos registrados.', draw: () => showMonths(s.months) },
       timeStory(s),
-      { theme: 'blue', title: 'Tus mayores progresos.', motion: 'climb', question: improvements.length ? '¿En qué ejercicio subiste más peso?' : '', value: '', caption: improvements.length
+      { theme: 'blue', composition: 'progress', title: 'Tus mayores progresos.', motion: 'climb', question: improvements.length ? '¿En qué ejercicio subiste más peso?' : '', value: '', caption: improvements.length
         ? 'Tus mayores subidas porcentuales de carga. Cada fila compara las primeras tres y las últimas tres sesiones a las mismas repeticiones.'
         : 'No encontramos una subida comparable. Se necesitan seis sesiones del mismo ejercicio con el mismo número de repeticiones (entre 1 y 12).',
       draw: improvements.length ? () => showProgressRanking(improvements) : undefined }
     ];
     if (bestGroup) {
       slides.push({
-        theme: 'lime', title: 'El grupo que más progresó.', motion: 'climb', question: '¿Qué grupo muscular mejoró más?', value: bestGroup.group,
+        theme: 'lime', composition: 'muscle', title: 'El grupo que más progresó.', motion: 'climb', question: '¿Qué grupo muscular mejoró más?', value: bestGroup.group,
         caption: 'Cambio mediano de carga en ' + n(bestGroup.count) + (bestGroup.count === 1 ? ' ejercicio comparable de ese grupo.' : ' ejercicios comparables de ese grupo.'),
         draw: () => {
           const gain = element('p', '+' + n(bestGroup.percent) + ' %');
@@ -446,10 +447,10 @@
       const caption = lift?.weights.length > 1
         ? 'Primera y última sesión a ' + lift.reps + ' repeticiones.'
         : lift ? 'Mejor carga a ' + lift.record.reps + ' reps. Faltan sesiones comparables.' : 'Sin series con carga este año.';
-      slides.push({ theme, id, basic: true, title, value: '', caption, draw: () => showBasic(id, lift, otherYear) });
+      slides.push({ theme, id, basic: true, composition: id, title, value: '', caption, draw: () => showBasic(id, lift, otherYear) });
     }
     slides.push({
-      theme: 'blue', title: 'Tu mejor marca frente a la media.', value: '',
+      theme: 'blue', composition: 'reference', title: 'Tu mejor marca frente a la media.', value: '',
       caption: strengthComparison.count
         ? 'Elige una referencia de Strength Level. Comparamos tu 1RM estimado del año con el nivel intermedio de su comunidad.'
         : 'No hay series de 1 a 10 repeticiones con carga en ejercicios con una referencia comparable.',
@@ -458,15 +459,15 @@
     const contenders = ranked.filter(exercise => !favorite || exercise.sessions < favorite.sessions).slice(0, 2);
     if (contenders.length) {
       const names = [favorite.title, ...contenders.map(exercise => exercise.title)].sort((a, b) => a.localeCompare(b, 'es'));
-      slides.push({ theme: 'pink', title: 'Hay un ejercicio al que siempre volvías.', cue: true, motion: 'whisper', value: '', caption: '' });
-      slides.push({ theme: 'pink', title: '¿Cuál fue tu favorito?', value: '', caption: 'Adivina qué ejercicio apareció en más entrenamientos.', draw: () => showQuiz('favorito', names, favorite.title, 'Lo hiciste en ' + n(favorite.sessions) + ' sesiones.') });
+      slides.push({ theme: 'pink', composition: 'favorite-cue', title: 'Hay un ejercicio al que siempre volvías.', cue: true, motion: 'whisper', value: '', caption: '' });
+      slides.push({ theme: 'pink', composition: 'favorite-quiz', title: '¿Cuál fue tu favorito?', value: '', caption: 'Adivina qué ejercicio apareció en más entrenamientos.', draw: () => showQuiz('favorito', names, favorite.title, 'Lo hiciste en ' + n(favorite.sessions) + ' sesiones.') });
     }
-    slides.push({ theme: 'orange', title: 'Tus más repetidos.', value: ranked.length ? 'Top ' + ranked.length : '', caption: ranked.length ? 'Las sesiones en las que apareció cada ejercicio.' : 'No se registraron series de trabajo.', draw: () => showRanking(ranked) });
+    slides.push({ theme: 'orange', composition: 'ranking', title: 'Tus más repetidos.', value: ranked.length ? 'Top ' + ranked.length : '', caption: ranked.length ? 'Las sesiones en las que apareció cada ejercicio.' : 'No se registraron series de trabajo.', draw: () => showRanking(ranked) });
     const favoriteRoutine = favoriteRoutines[0];
     const tied = favoriteRoutines.length - 1;
     const muscles = favoriteRoutine.muscles.join(', ');
     slides.push({
-      theme: 'violet', title: 'Tu rutina más repetida.', value: favoriteRoutine.title,
+      theme: 'violet', composition: 'routine', title: 'Tu rutina más repetida.', value: favoriteRoutine.title,
       caption: n(favoriteRoutine.sessions) + (favoriteRoutine.sessions === 1 ? ' sesión' : ' sesiones') +
         ' · ' + favoriteRoutine.category + '.' + (muscles ? ' Grupos más entrenados: ' + muscles + '.' : '') +
         (tied ? ' Empatada con ' + n(tied) + (tied === 1 ? ' rutina más.' : ' rutinas más.') : '')
@@ -475,33 +476,48 @@
     const skipped = n(legWeeks.skipped) + (legWeeks.skipped === 1 ? ' semana' : ' semanas');
     const legCaption = 'De las ' + n(legWeeks.trained) + ' semanas cerradas con entrenamientos y resultado conocido.';
     if (legWeeks.trained && !legWeeks.pending) {
-      slides.push({ theme: 'pink', title: 'Ahora toca ser sincero.', cue: true, motion: 'impact', value: '', caption: '' });
+      slides.push({ theme: 'pink', composition: 'leg-cue', title: 'Ahora toca ser sincero.', cue: true, motion: 'impact', value: '', caption: '' });
       slides.push({
-        theme: 'pink', title: '¿Cuántas semanas saltaste pierna?', value: '',
+        theme: 'pink', composition: 'leg-quiz', title: '¿Cuántas semanas saltaste pierna?', value: '',
         caption: 'Piensa en las semanas de lunes a domingo en las que entrenaste. ¿En cuántas faltó una serie de trabajo de pierna? La semana en curso queda fuera.',
         draw: () => showQuiz('pierna', weekOptions(legWeeks.skipped, legWeeks.trained), skipped, legCaption)
       });
     }
     slides.push(
-      { theme: 'violet', id: 'leg-calendar', title: 'Tu calendario de pierna.',
+      { theme: 'violet', id: 'leg-calendar', composition: 'leg-calendar', title: 'Tu calendario de pierna.',
         value: legWeeks.pending ? n(legWeeks.pending) + ' por revisar' : legWeeks.trained ? skipped : '',
         caption: legWeeks.pending
           ? 'Recuento provisional: ' + n(legWeeks.trained - legWeeks.skipped) + ' con pierna y ' + n(legWeeks.skipped) + ' sin pierna confirmadas.'
           : legWeeks.trained ? 'Entrenaste sin registrar pierna. ' + legCaption
           : 'Todavía no hay semanas cerradas con entrenamientos.',
         draw: () => showWeeks(legWeeks) },
-      { theme: 'lime', title: 'Entraste en racha.', question: '¿Cuántas semanas entrenaste seguidas?', value: n(s.streak) + (s.streak === 1 ? ' semana' : ' semanas'), caption: 'Tu mayor racha de semanas consecutivas con entrenamientos registrados.' }
+      { theme: 'lime', composition: 'streak', title: 'Entraste en racha.', question: '¿Cuántas semanas entrenaste seguidas?', value: n(s.streak) + (s.streak === 1 ? ' semana' : ' semanas'), caption: 'Tu mayor racha de semanas consecutivas con entrenamientos registrados.' }
     );
-    if (record) slides.push({ theme: 'blue', title: 'Tu carga más alta.', motion: 'impact', question: '¿Cuál fue tu serie más pesada?', value: n(record.weight) + ' kg', count: record.weight, unit: ' kg', caption: record.title + ' · ' + n(record.reps) + ' repeticiones en tu serie más pesada.' });
+    if (record) slides.push({ theme: 'blue', composition: 'record', title: 'Tu carga más alta.', motion: 'impact', question: '¿Cuál fue tu serie más pesada?', value: n(record.weight) + ' kg', count: record.weight, unit: ' kg', caption: record.title + ' · ' + n(record.reps) + ' repeticiones en tu serie más pesada.' });
     slides.push(
-      { theme: 'orange', title: 'Kilo a kilo.', motion: 'sweep', question: '¿Cuánto levantaste si sumas todas tus repes?', value: n(s.volume) + ' kg', count: s.volume, unit: ' kg', caption: 'Volumen acumulado (peso × repeticiones) de tus ' + n(s.sets) + ' series de trabajo.' },
-      { theme: 'pink', title: 'Tu personalidad de gimnasio.', motion: 'stamp', question: '¿Qué tipo de persona eres en el gym?', value: s.personality[0], caption: s.personality[1] },
+      { theme: 'orange', composition: 'volume', title: 'Kilo a kilo.', motion: 'sweep', question: '¿Cuánto levantaste si sumas todas tus repes?', value: n(s.volume) + ' kg', count: s.volume, unit: ' kg', caption: 'Volumen acumulado (peso × repeticiones) de tus ' + n(s.sets) + ' series de trabajo.' },
+      { theme: 'pink', composition: 'persona', title: 'Tu personalidad de gimnasio.', motion: 'stamp', question: '¿Qué tipo de persona eres en el gym?', value: s.personality[0], caption: s.personality[1] },
       { theme: 'violet', id: 'share', title: 'Tu resumen para compartir', value: '', caption: '', share: true, draw: () => showShare(s) }
     );
     return slides;
   }
 
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+  function fitHeadline(headline) {
+    headline.style.removeProperty('font-size');
+    if (headline.hidden || !headline.clientWidth) return;
+    const available = headline.clientWidth - 2;
+    const longest = Math.max(0, ...Array.from(headline.querySelectorAll('.story-ink'), word => word.scrollWidth));
+    if (longest > available) {
+      const size = parseFloat(getComputedStyle(headline).fontSize);
+      headline.style.fontSize = (size * available / longest).toFixed(2) + 'px';
+    }
+  }
+
+  window.addEventListener('resize', () => {
+    if (!experience.hidden) fitHeadline(byId('headline'));
+  });
 
   function revealHeadline(headline, title, phase, motion, cue) {
     headline.replaceChildren();
@@ -521,6 +537,13 @@
       word.append(ink);
       headline.append(word);
       words.push(word);
+    }
+
+    fitHeadline(headline);
+    if (document.fonts?.status === 'loading') {
+      document.fonts.ready.then(() => {
+        if (!experience.hidden) fitHeadline(headline);
+      });
     }
 
     // Read the natural wrapping first. Words in the same line move as one phrase.
@@ -589,8 +612,10 @@
 
   function remainingMotion(minimum = 0) {
     return storyContent.getAnimations({ subtree: true }).reduce((longest, animation) => {
-      if (animation.playState === 'finished') return longest;
-      const end = animation.effect?.getComputedTiming().endTime;
+      const effect = animation.effect;
+      // The meter describes the reveal, not the movement that keeps decorating an open story.
+      if (animation.playState === 'finished' || effect?.target?.closest?.('[data-ambient-motion]')) return longest;
+      const end = effect?.getComputedTiming().endTime;
       const elapsed = Number(animation.currentTime) || 0;
       return Number.isFinite(end) ? Math.max(longest, end - elapsed) : longest;
     }, minimum);
@@ -636,7 +661,8 @@
       width: headline.offsetWidth + 'px',
       maxWidth: 'none',
       fontSize: style.fontSize,
-      color: style.color
+      color: style.color,
+      textAlign: style.textAlign
     });
     story.append(copy);
     const out = copy.animate([
@@ -652,7 +678,10 @@
     const progress = handoff ? meterPosition() : 0;
     if (handoff) freezeQuestion();
     story.toggleAttribute('data-handoff', handoff);
-    if (slide.question) story.dataset.reveal = 'answer';
+    if (slide.question) {
+      story.dataset.reveal = 'answer';
+      fitHeadline(byId('headline'));
+    }
     const valueTime = revealValue(slide) || 0;
     const caption = byId('caption');
     if (slide.caption) caption.append(element('span', slide.caption));
@@ -685,6 +714,8 @@
     const slide = slides[index];
     const progress = byId('progress');
     story.dataset.theme = slide.theme;
+    if (slide.composition) storyContent.dataset.composition = slide.composition;
+    else delete storyContent.dataset.composition;
     const waiting = slide.question && !reducedMotion.matches && !revealedSlides.has(slide);
     const phase = slide.cue || waiting ? 'question' : slide.question ? 'answer' : null;
     const motion = slide.motion || (slide.basic ? 'climb' : slide.id === 'leg-calendar' ? 'sweep' : 'rise');
@@ -1002,6 +1033,23 @@
   const interactive = 'button, a, input, select, textarea, summary, [role="button"]';
   let touchStart;
   let lastSwipe = -Infinity;
+  let cueDrag;
+  storyFrame.addEventListener('pointerdown', event => {
+    if (event.pointerType !== 'mouse' || event.button !== 0 ||
+        !slides[index]?.cue || event.target.closest(interactive)) return;
+    cueDrag = { id: event.pointerId, x: event.clientX, y: event.clientY, slide: slides[index] };
+  });
+  window.addEventListener('pointerup', event => {
+    if (cueDrag?.id !== event.pointerId) return;
+    const start = cueDrag;
+    cueDrag = null;
+    const left = start.x - event.clientX;
+    if (slides[index] !== start.slide || left < 55 || left < Math.abs(event.clientY - start.y) * 1.5) return;
+    lastSwipe = performance.now();
+    moveStory(1);
+  });
+  window.addEventListener('pointercancel', () => { cueDrag = null; });
+  window.addEventListener('blur', () => { cueDrag = null; });
   storyFrame.addEventListener('touchstart', event => {
     if (event.touches.length !== 1 || event.target.closest(interactive)) {
       touchStart = null;

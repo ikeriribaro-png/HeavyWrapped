@@ -1,0 +1,206 @@
+/* Each story places its type on a common six-column grid. The visual
+   (chart, quiz or illustration) keeps its width unless explicitly inset. */
+.story-content[data-composition] {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  --title-columns: 1 / -1;
+  --value-columns: 1 / -1;
+  --caption-columns: 1 / -1;
+}
+.story[data-layout] .story-content[data-composition]:not(.story-content-ghost) {
+  align-self: var(--stack-y, center);
+  margin-block: var(--stack-top, 0) var(--stack-bottom, 0);
+}
+.story-content[data-composition] > h1 {
+  grid-column: var(--title-columns);
+  max-width: none;
+  min-width: 0;
+  text-align: var(--title-align, start);
+  text-wrap: balance;
+}
+.story-content[data-composition] > .value {
+  grid-column: var(--value-columns);
+  min-width: 0;
+  text-align: var(--value-align, start);
+}
+.story-content[data-composition] .story-stat-number {
+  margin-inline: var(--number-margin, 0 auto);
+}
+.story-content[data-composition] > .caption {
+  grid-column: var(--caption-columns);
+  justify-self: var(--caption-align, start);
+  text-align: var(--caption-align, start);
+  max-width: min(100%, 34ch);
+}
+.story-content[data-composition] > .story-visual {
+  grid-column: var(--visual-columns, 1 / -1);
+  min-width: 0;
+}
+.story-content[data-composition] > .story-swipe-cue {
+  grid-column: var(--caption-columns);
+  justify-content: var(--caption-align, start);
+}
+.story-content[data-composition="cover"] {
+  --title-columns: 1 / -1;
+  --title-align: center;
+  --value-align: center;
+  --caption-columns: 2 / 6;
+  --caption-align: center;
+}
+.story-content[data-composition="cover"] > .value {
+  font-size: clamp(4.4rem, 27cqi, 8.6rem);
+  margin-block: .2em;
+}
+.story-content[data-composition="attendance"] {
+  --stack-y: flex-start;
+  --stack-top: clamp(1.45rem, 12cqi, 3.2rem);
+  --title-columns: 1 / 6;
+  --value-columns: 2 / -1;
+  --value-align: end;
+  --number-margin: auto 0;
+}
+.story-content[data-composition="clock"] {
+  --stack-y: flex-end;
+  --stack-bottom: clamp(.85rem, 6cqi, 1.65rem);
+  --title-columns: 2 / -1;
+  --title-align: end;
+  --value-columns: 1 / 6;
+  --caption-columns: 1 / 6;
+  --visual-columns: 1 / 6;
+}
+.story-content[data-composition="progress"] {
+  --stack-y: flex-start;
+  --stack-top: clamp(2.1rem, 14cqi, 4.1rem);
+  --title-columns: 2 / -1;
+  --title-align: end;
+  --caption-columns: 2 / -1;
+  --caption-align: end;
+}
+.story-content[data-composition="muscle"] {
+  --title-columns: 1 / 6;
+  --value-columns: 2 / 6;
+  --value-align: center;
+  --caption-columns: 2 / -1;
+  --caption-align: end;
+  --visual-columns: 2 / 6;
+}
+.story-content[data-composition="muscle"] .group-gain { margin-inline: auto; }
+.story-content[data-composition="bench"] {
+  --title-columns: 1 / 6;
+  --caption-columns: 1 / 6;
+}
+.story-content[data-composition="squat"] {
+  --title-align: center;
+  --caption-align: center;
+}
+.story-content[data-composition="deadlift"] {
+  --title-columns: 2 / -1;
+  --title-align: end;
+  --caption-columns: 2 / -1;
+  --caption-align: end;
+}
+.story-content[data-composition="reference"] {
+  --stack-y: flex-start;
+  --stack-top: clamp(1.5rem, 9cqi, 2.45rem);
+  --title-columns: 1 / 6;
+  --caption-columns: 2 / -1;
+}
+.story-content[data-composition="favorite-cue"] {
+  --stack-y: flex-end;
+  --stack-bottom: clamp(.8rem, 7cqi, 1.8rem);
+  --title-columns: 1 / 6;
+  --caption-columns: 1 / 6;
+}
+.story-content[data-composition="favorite-quiz"] {
+  --title-columns: 2 / -1;
+  --title-align: end;
+  --value-align: end;
+  --caption-columns: 2 / -1;
+  --caption-align: end;
+}
+.story-content[data-composition="ranking"] {
+  --stack-y: flex-start;
+  --stack-top: clamp(1.05rem, 8cqi, 2.4rem);
+  --title-columns: 2 / 6;
+  --title-align: center;
+  --value-align: center;
+  --caption-align: center;
+}
+.story-content[data-composition="routine"] {
+  --stack-y: flex-end;
+  --stack-bottom: clamp(1.5rem, 12cqi, 3.1rem);
+  --title-columns: 1 / 5;
+  --value-columns: 2 / -1;
+  --value-align: end;
+  --caption-columns: 2 / -1;
+  --caption-align: end;
+}
+.story-content[data-composition="leg-cue"] {
+  --stack-y: flex-start;
+  --stack-top: clamp(2.4rem, 21cqi, 5.2rem);
+  --title-columns: 2 / -1;
+  --title-align: end;
+  --caption-columns: 2 / -1;
+  --caption-align: end;
+}
+.story-content[data-composition="leg-quiz"] {
+  --title-align: center;
+  --value-align: center;
+  --caption-columns: 1 / 6;
+}
+.story-content[data-composition="leg-calendar"] {
+  --title-columns: 1 / 6;
+  --value-columns: 2 / -1;
+  --value-align: end;
+  --caption-columns: 1 / 6;
+}
+.story-content[data-composition="streak"] {
+  --stack-y: flex-end;
+  --stack-bottom: clamp(1.1rem, 9cqi, 2.3rem);
+  --title-columns: 2 / 6;
+  --title-align: center;
+  --value-align: center;
+  --caption-columns: 2 / 6;
+  --caption-align: center;
+}
+.story-content[data-composition="record"] {
+  --stack-y: flex-start;
+  --stack-top: clamp(2.25rem, 17cqi, 4.4rem);
+  --title-columns: 2 / -1;
+  --title-align: end;
+  --value-columns: 2 / -1;
+  --value-align: end;
+  --number-margin: auto 0;
+  --caption-columns: 2 / -1;
+  --caption-align: end;
+}
+.story-content[data-composition="volume"] {
+  --stack-y: flex-end;
+  --stack-bottom: clamp(1.05rem, 12cqi, 2.8rem);
+  --title-columns: 1 / 6;
+  --caption-columns: 2 / -1;
+}
+.story-content[data-composition="volume"] > .value:not(:empty) {
+  padding-top: .13em;
+  border-top: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.story-content[data-composition="persona"] {
+  --title-columns: 2 / 6;
+  --title-align: center;
+  --value-align: center;
+  --caption-columns: 1 / -1;
+  --caption-align: center;
+}
+.story-content[data-composition="persona"] > .value:not(:empty) {
+  padding: .2em .12em;
+  border: 1px solid color-mix(in srgb, var(--accent) 53%, transparent);
+  border-radius: .22em;
+}
+
+/* Data-heavy stories can grow beyond their poster ratio on narrow screens. */
+.story-frame { container-type: inline-size; }
+.story:has(> .story-content[data-composition]) {
+  aspect-ratio: auto;
+  min-block-size: calc(100cqi * 16 / 9);
+}
+.experience:is(:fullscreen, .expanded) .story:has(> .story-content[data-composition]) { min-block-size: 100dvh; }
