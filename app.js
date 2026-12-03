@@ -10,6 +10,11 @@
   const storyFrame = story.parentElement;
   const storyContent = story.querySelector('.story-content');
   const visual = byId('visual');
+  const revealedSlides = new WeakSet();
+  let revealTimer;
+  const motionMeter = byId('motion-meter');
+  const motionFill = motionMeter.firstElementChild;
+  let meterAnimation;
   const yearSelect = byId('year');
   const file = byId('file');
   const sessionsByYear = new Map();
@@ -99,15 +104,14 @@
     details.className = 'exercise-review';
     details.append(element('summary', 'Clasificar ejercicios (' + n(titles.length) + ')'));
     const form = element('form');
-    const groups = [window.HevyWrapped.quadExtension, ...Object.keys(window.HevyCore.MUSCLE_ROLLUP_MAP)];
+    const groups = Object.keys(window.HevyCore.MUSCLE_ROLLUP_MAP);
     const fields = new Map();
     for (const title of titles) {
       const label = element('label');
       const select = element('select');
       select.setAttribute('aria-label', title);
       for (const group of ['', ...groups]) {
-        const label = group === window.HevyWrapped.quadExtension ? 'Extensión de cuádriceps' :
-          group === 'Otro' ? 'Otro, sin trabajo de pierna' : group || 'Elegir músculo principal';
+        const label = group === 'Otro' ? 'Otro, sin trabajo de pierna' : group || 'Elegir músculo principal';
         const option = element('option', label);
         option.value = group;
         select.append(option);
@@ -172,6 +176,7 @@
         answers.set(key, option);
         if (option === correct) correctAnswers.add(key);
         update();
+        playMeter(0, 1, remainingMotion());
       });
       choices.append(button);
     });
@@ -372,7 +377,7 @@
   }
 
   function timeStory({ minutes, timedWorkouts, workouts }) {
-    const slide = { theme: 'orange', title: 'Tu año en minutos.', value: '', caption: '' };
+    const slide = { theme: 'orange', title: 'Tu año en minutos.', motion: 'tick', value: '', caption: '' };
     if (!timedWorkouts) {
       slide.caption = 'El CSV no trae horarios suficientes para calcular cuánto tiempo entrenaste.';
       return slide;
@@ -389,7 +394,7 @@
     else punchline = '¿Entrenas ahí o ya pagas alquiler?';
 
     return {
-      ...slide, value: n(minutes) + unit, count: minutes, unit,
+      ...slide, question: '¿Cuánto tiempo pasaste en el gym?', value: n(minutes) + unit, count: minutes, unit,
       caption: 'Espero que sea más que el tiempo que has pasado escuchando música.',
       draw: () => {
         const joke = element('p', punchline);
@@ -412,17 +417,16 @@
       .format(new Date(s.cutoff + 'T00:00:00Z'));
     const slides = [
       { theme: 'violet', title: 'El año que levantaste.', value: s.year, caption: 'Tu historia de entrenamiento, hasta el ' + date + '.' },
-      { theme: 'lime', title: 'Volviste por más.', value: n(s.workouts), count: s.workouts, caption: 'Entrenamientos registrados.', draw: () => showMonths(s.months) },
+      { theme: 'lime', title: 'Volviste por más.', question: '¿Cuántas veces fuiste a entrenar?', value: n(s.workouts), count: s.workouts, caption: 'Entrenamientos registrados.', draw: () => showMonths(s.months) },
       timeStory(s),
-      ...(improvements.length ? [{ theme: 'blue', title: '¿Recuerdas con cuánto empezaste?', value: '', caption: '' }] : []),
-      { theme: 'blue', title: 'Tus mayores progresos.', value: '', caption: improvements.length
+      { theme: 'blue', title: 'Tus mayores progresos.', motion: 'climb', question: improvements.length ? '¿En qué ejercicio subiste más peso?' : '', value: '', caption: improvements.length
         ? 'Tus mayores subidas porcentuales de carga. Cada fila compara las primeras tres y las últimas tres sesiones a las mismas repeticiones.'
         : 'No encontramos una subida comparable. Se necesitan seis sesiones del mismo ejercicio con el mismo número de repeticiones (entre 1 y 12).',
       draw: improvements.length ? () => showProgressRanking(improvements) : undefined }
     ];
     if (bestGroup) {
       slides.push({
-        theme: 'lime', title: 'El grupo que más progresó.', value: bestGroup.group,
+        theme: 'lime', title: 'El grupo que más progresó.', motion: 'climb', question: '¿Qué grupo muscular mejoró más?', value: bestGroup.group,
         caption: 'Cambio mediano de carga en ' + n(bestGroup.count) + (bestGroup.count === 1 ? ' ejercicio comparable de ese grupo.' : ' ejercicios comparables de ese grupo.'),
         draw: () => {
           const gain = element('p', '+' + n(bestGroup.percent) + ' %');
@@ -454,7 +458,7 @@
     const contenders = ranked.filter(exercise => !favorite || exercise.sessions < favorite.sessions).slice(0, 2);
     if (contenders.length) {
       const names = [favorite.title, ...contenders.map(exercise => exercise.title)].sort((a, b) => a.localeCompare(b, 'es'));
-      slides.push({ theme: 'pink', title: 'Hay un ejercicio al que siempre volvías.', value: '', caption: '' });
+      slides.push({ theme: 'pink', title: 'Hay un ejercicio al que siempre volvías.', cue: true, motion: 'whisper', value: '', caption: '' });
       slides.push({ theme: 'pink', title: '¿Cuál fue tu favorito?', value: '', caption: 'Adivina qué ejercicio apareció en más entrenamientos.', draw: () => showQuiz('favorito', names, favorite.title, 'Lo hiciste en ' + n(favorite.sessions) + ' sesiones.') });
     }
     slides.push({ theme: 'orange', title: 'Tus más repetidos.', value: ranked.length ? 'Top ' + ranked.length : '', caption: ranked.length ? 'Las sesiones en las que apareció cada ejercicio.' : 'No se registraron series de trabajo.', draw: () => showRanking(ranked) });
@@ -471,7 +475,7 @@
     const skipped = n(legWeeks.skipped) + (legWeeks.skipped === 1 ? ' semana' : ' semanas');
     const legCaption = 'De las ' + n(legWeeks.trained) + ' semanas cerradas con entrenamientos y resultado conocido.';
     if (legWeeks.trained && !legWeeks.pending) {
-      slides.push({ theme: 'pink', title: 'Ahora toca ser sincero.', value: '', caption: '' });
+      slides.push({ theme: 'pink', title: 'Ahora toca ser sincero.', cue: true, motion: 'impact', value: '', caption: '' });
       slides.push({
         theme: 'pink', title: '¿Cuántas semanas saltaste pierna?', value: '',
         caption: 'Piensa en las semanas de lunes a domingo en las que entrenaste. ¿En cuántas faltó una serie de trabajo de pierna? La semana en curso queda fuera.',
@@ -486,12 +490,12 @@
           : legWeeks.trained ? 'Entrenaste sin registrar pierna. ' + legCaption
           : 'Todavía no hay semanas cerradas con entrenamientos.',
         draw: () => showWeeks(legWeeks) },
-      { theme: 'lime', title: 'Entraste en racha.', value: n(s.streak) + (s.streak === 1 ? ' semana' : ' semanas'), caption: 'Tu mayor racha de semanas consecutivas con entrenamientos registrados.' }
+      { theme: 'lime', title: 'Entraste en racha.', question: '¿Cuántas semanas entrenaste seguidas?', value: n(s.streak) + (s.streak === 1 ? ' semana' : ' semanas'), caption: 'Tu mayor racha de semanas consecutivas con entrenamientos registrados.' }
     );
-    if (record) slides.push({ theme: 'blue', title: 'Tu carga más alta.', value: n(record.weight) + ' kg', count: record.weight, unit: ' kg', caption: record.title + ' · ' + n(record.reps) + ' repeticiones en tu serie más pesada.' });
+    if (record) slides.push({ theme: 'blue', title: 'Tu carga más alta.', motion: 'impact', question: '¿Cuál fue tu serie más pesada?', value: n(record.weight) + ' kg', count: record.weight, unit: ' kg', caption: record.title + ' · ' + n(record.reps) + ' repeticiones en tu serie más pesada.' });
     slides.push(
-      { theme: 'orange', title: 'Kilo a kilo.', value: n(s.volume) + ' kg', count: s.volume, unit: ' kg', caption: 'Volumen acumulado (peso × repeticiones) de tus ' + n(s.sets) + ' series de trabajo.' },
-      { theme: 'pink', title: 'Tu personalidad de gimnasio.', value: s.personality[0], caption: s.personality[1] },
+      { theme: 'orange', title: 'Kilo a kilo.', motion: 'sweep', question: '¿Cuánto levantaste si sumas todas tus repes?', value: n(s.volume) + ' kg', count: s.volume, unit: ' kg', caption: 'Volumen acumulado (peso × repeticiones) de tus ' + n(s.sets) + ' series de trabajo.' },
+      { theme: 'pink', title: 'Tu personalidad de gimnasio.', motion: 'stamp', question: '¿Qué tipo de persona eres en el gym?', value: s.personality[0], caption: s.personality[1] },
       { theme: 'violet', id: 'share', title: 'Tu resumen para compartir', value: '', caption: '', share: true, draw: () => showShare(s) }
     );
     return slides;
@@ -499,19 +503,42 @@
 
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
-  function revealHeadline(headline, title) {
+  function revealHeadline(headline, title, phase, motion, cue) {
     headline.replaceChildren();
-    let position = 0;
+    const words = [];
+    const step = ({ tick: 23, climb: 32, impact: 14, sweep: 30, stamp: 22, whisper: 37 })[motion] ?? 26;
+    const lineStep = phase === 'question' ? 105 : 82;
     for (const fragment of title.split(/(\s+)/)) {
       if (!fragment) continue;
       if (/^\s+$/.test(fragment)) {
         headline.append(fragment);
         continue;
       }
-      const word = element('span', fragment);
+      const word = element('span');
       word.className = 'story-word';
-      word.style.setProperty('--word-delay', Math.min(position++, 11) * 34 + 'ms');
+      const ink = element('span', fragment);
+      ink.className = 'story-ink';
+      word.append(ink);
       headline.append(word);
+      words.push(word);
+    }
+
+    // Read the natural wrapping first. Words in the same line move as one phrase.
+    const rows = words.map(word => word.offsetTop);
+    let line = 0;
+    let column = 0;
+    let delay = 0;
+    words.forEach((word, i) => {
+      if (i && rows[i] !== rows[i - 1]) {
+        line++;
+        column = 0;
+      }
+      delay = Math.min(line, 5) * lineStep + Math.min(column++, 3) * step;
+      word.style.setProperty('--word-delay', delay + 'ms');
+    });
+    if (cue) {
+      // Let the last line settle before revealing the instruction.
+      story.style.setProperty('--swipe-cue-delay', (870 + delay) + 'ms');
     }
   }
 
@@ -535,31 +562,136 @@
     const display = element('span');
     display.className = 'story-stat story-stat-number';
     display.setAttribute('aria-hidden', 'true');
+    const timing = ({ tick: [215, 850], impact: [150, 490], sweep: [205, 710] })[slide.motion] || [185, 660];
     const counter = element('span', reducedMotion.matches ? n(slide.count) : '0');
     counter.className = 'story-digits';
     display.append(counter);
     if (slide.unit) {
       const unit = element('span', slide.unit.trim());
       unit.className = 'story-unit';
+      unit.style.setProperty('--unit-delay', (timing[0] + timing[1] * .64) + 'ms');
       display.append(unit);
     }
     value.append(readout, display);
     if (reducedMotion.matches) return;
-    const start = performance.now() + 210;
+    const start = performance.now() + timing[0];
     function frame(time) {
       if (!counter.isConnected) return;
-      const progress = reducedMotion.matches ? 1 : Math.max(0, Math.min(1, (time - start) / 760));
+      const progress = reducedMotion.matches ? 1 : Math.max(0, Math.min(1, (time - start) / timing[1]));
       const amount = slide.count * (1 - (1 - progress) ** 3);
-      counter.textContent = progress === 1 ? n(slide.count) : n(Math.round(amount));
+      const label = progress === 1 ? n(slide.count) : n(Math.round(amount));
+      if (counter.textContent !== label) counter.textContent = label;
       if (progress < 1) requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
+    return timing[0] + timing[1];
   }
 
+  function remainingMotion(minimum = 0) {
+    return storyContent.getAnimations({ subtree: true }).reduce((longest, animation) => {
+      if (animation.playState === 'finished') return longest;
+      const end = animation.effect?.getComputedTiming().endTime;
+      const elapsed = Number(animation.currentTime) || 0;
+      return Number.isFinite(end) ? Math.max(longest, end - elapsed) : longest;
+    }, minimum);
+  }
+
+  function meterPosition() {
+    const transform = getComputedStyle(motionFill).transform;
+    return transform === 'none' ? 0 : Math.min(1, Math.max(0, new DOMMatrixReadOnly(transform).a));
+  }
+
+  function playMeter(from, to, duration) {
+    meterAnimation?.cancel();
+    const immediate = reducedMotion.matches || duration <= 0;
+    motionFill.style.transform = 'scaleX(' + (immediate ? 1 : from) + ')';
+    motionMeter.dataset.state = immediate ? 'ready' : 'running';
+    if (immediate) return;
+    const animation = motionFill.animate([
+      { transform: 'scaleX(' + from + ')' },
+      { transform: 'scaleX(' + to + ')' }
+    ], { duration, easing: 'linear', fill: 'both' });
+    meterAnimation = animation;
+    animation.onfinish = () => {
+      if (meterAnimation !== animation) return;
+      motionFill.style.transform = 'scaleX(' + to + ')';
+      motionMeter.dataset.state = to === 1 ? 'ready' : 'running';
+      meterAnimation = null;
+      animation.cancel();
+    };
+  }
+
+  function freezeQuestion() {
+    const headline = byId('headline');
+    const before = headline.getBoundingClientRect();
+    const frame = story.getBoundingClientRect();
+    const style = getComputedStyle(headline);
+    const copy = headline.cloneNode(true);
+    copy.removeAttribute('id');
+    copy.className = 'headline-afterimage';
+    copy.setAttribute('aria-hidden', 'true');
+    Object.assign(copy.style, {
+      top: before.top - frame.top - story.clientTop + 'px',
+      left: before.left - frame.left - story.clientLeft + 'px',
+      width: headline.offsetWidth + 'px',
+      maxWidth: 'none',
+      fontSize: style.fontSize,
+      color: style.color
+    });
+    story.append(copy);
+    const out = copy.animate([
+      { opacity: 1, transform: 'translate3d(0,0,0) scale(1)' },
+      { opacity: .43, offset: .47, transform: 'translate3d(0,-6px,0) scale(.996)' },
+      { opacity: 0, transform: 'translate3d(0,-18px,0) scale(.98)' }
+    ], { duration: 390, easing: 'cubic-bezier(.26,.65,.25,1)', fill: 'both' });
+    out.onfinish = () => copy.remove();
+  }
+
+  function showResult(slide, announce = false) {
+    const handoff = announce && !reducedMotion.matches;
+    const progress = handoff ? meterPosition() : 0;
+    if (handoff) freezeQuestion();
+    story.toggleAttribute('data-handoff', handoff);
+    if (slide.question) story.dataset.reveal = 'answer';
+    const valueTime = revealValue(slide) || 0;
+    const caption = byId('caption');
+    if (slide.caption) caption.append(element('span', slide.caption));
+    visual.hidden = false;
+    slide.draw?.();
+    playMeter(progress, 1, remainingMotion(valueTime));
+    if (announce) byId('reveal-status').textContent = slide.value || 'Resultado disponible.';
+  }
+
+  function finishReveal() {
+    clearTimeout(revealTimer);
+    const slide = slides[index];
+    if (!slide?.question || story.dataset.reveal !== 'question') return;
+    revealedSlides.add(slide);
+    showResult(slide, true);
+  }
+
+  reducedMotion.addEventListener('change', event => {
+    if (event.matches) {
+      story.querySelector('.headline-afterimage')?.remove();
+      finishReveal();
+      playMeter(1, 1, 0);
+    }
+  });
+
   function render(focus = false) {
+    clearTimeout(revealTimer);
+    story.querySelector('.headline-afterimage')?.remove();
+    story.removeAttribute('data-handoff');
     const slide = slides[index];
     const progress = byId('progress');
     story.dataset.theme = slide.theme;
+    const waiting = slide.question && !reducedMotion.matches && !revealedSlides.has(slide);
+    const phase = slide.cue || waiting ? 'question' : slide.question ? 'answer' : null;
+    const motion = slide.motion || (slide.basic ? 'climb' : slide.id === 'leg-calendar' ? 'sweep' : 'rise');
+    if (phase) story.dataset.reveal = phase;
+    else delete story.dataset.reveal;
+    story.dataset.motion = motion;
+    story.toggleAttribute('data-swipe-cue', Boolean(slide.cue));
     story.dataset.chapter = index % 3;
     story.dataset.layout = slide.basic ? 'basic' : slide.id || (slide.draw ? 'data' : 'hero');
     for (const id of ['basics', 'share']) {
@@ -567,7 +699,8 @@
       button.setAttribute('aria-pressed', String(id === 'basics' ? Boolean(slide.basic) : slide.id === id));
     }
     story.classList.toggle('share-story', Boolean(slide.share));
-    story.setAttribute('aria-label', slide.title);
+    const title = slide.question || slide.title;
+    story.setAttribute('aria-label', title);
     if (slide.share) story.removeAttribute('aria-labelledby');
     else story.setAttribute('aria-labelledby', 'headline');
     byId('share-panel').hidden = !slide.share;
@@ -580,13 +713,17 @@
     const headline = byId('headline');
     headline.hidden = Boolean(slide.share);
     if (slide.share) headline.textContent = slide.title;
-    else revealHeadline(headline, slide.title);
-    revealValue(slide);
-    const caption = byId('caption');
-    caption.replaceChildren();
-    if (slide.caption) caption.append(element('span', slide.caption));
+    else revealHeadline(headline, title, phase, motion, slide.cue);
+    byId('reveal-status').textContent = '';
+    byId('value').replaceChildren();
+    byId('caption').replaceChildren();
     visual.replaceChildren();
-    slide.draw?.();
+    visual.hidden = true;
+    if (waiting) {
+      const hold = Math.max(1470, remainingMotion() + 430);
+      playMeter(0, hold / (hold + 1000), hold);
+      revealTimer = setTimeout(finishReveal, hold);
+    } else showResult(slide);
 
     Array.from(progress.children).forEach((button, i) => {
       button.classList.toggle('seen', i < index);
@@ -599,7 +736,7 @@
   }
 
   function clearTransition() {
-    story.querySelectorAll('.story-content-ghost').forEach(node => node.remove());
+    story.querySelectorAll('.story-content-ghost, .headline-afterimage').forEach(node => node.remove());
     storyContent.getAnimations().forEach(animation => animation.cancel());
   }
 
@@ -622,6 +759,24 @@
     }
     const value = ghost.querySelector('.value');
     value.style.fontSize = getComputedStyle(byId('value')).fontSize;
+    const ghostHeadline = ghost.querySelector('h1');
+    const headlineStyle = getComputedStyle(byId('headline'));
+    ghostHeadline.style.fontSize = headlineStyle.fontSize;
+    ghostHeadline.style.maxWidth = headlineStyle.maxWidth;
+    ghostHeadline.style.color = headlineStyle.color;
+    ghostHeadline.style.transform = headlineStyle.transform;
+    const cueStyle = getComputedStyle(storyContent.querySelector('.story-swipe-cue'));
+    const ghostCue = ghost.querySelector('.story-swipe-cue');
+    ghostCue.style.display = cueStyle.display;
+    ghostCue.style.opacity = cueStyle.opacity;
+    const animatedText = '.story-ink, .story-stat, .story-unit, .caption > span';
+    const layers = Array.from(storyContent.querySelectorAll(animatedText), node => {
+      const style = getComputedStyle(node);
+      return [style.opacity, style.transform];
+    });
+    ghost.querySelectorAll(animatedText).forEach((node, i) => {
+      [node.style.opacity, node.style.transform] = layers[i];
+    });
     const canvas = storyContent.querySelector('canvas');
     if (canvas) ghost.querySelector('canvas').getContext('2d').drawImage(canvas, 0, 0);
     story.append(ghost);
@@ -631,6 +786,9 @@
   function go(to) {
     if (to === index) return;
     const motion = !reducedMotion.matches;
+    const direction = Math.sign(to - index);
+    const paired = Math.abs(to - index) === 1 && slides[Math.min(to, index)].cue;
+    story.querySelectorAll('.story-content-ghost').forEach(node => node.remove());
     const previous = motion ? captureContent() : undefined;
     storyContent.getAnimations().forEach(animation => animation.cancel());
 
@@ -639,6 +797,23 @@
     window.scrollTo(0, 0);
     experience.scrollTop = 0;
     if (!previous) return;
+
+    if (paired) {
+      const easing = 'cubic-bezier(.22,.74,.24,1)';
+      if (previous.ghost) {
+        const swipeOut = previous.ghost.animate([
+          { opacity: previous.opacity, transform: 'translate3d(0,0,0) scale(1)' },
+          { opacity: 0, transform: 'translate3d(' + -direction * 20 + '%,0,0) scale(.96)' }
+        ], { duration: 360, easing, fill: 'both' });
+        swipeOut.onfinish = () => previous.ghost.remove();
+      }
+      storyContent.animate([
+        { opacity: 0, transform: 'translate3d(' + direction * 24 + '%,0,0) scale(.96)' },
+        { opacity: .8, offset: .48 },
+        { opacity: 1, transform: 'translate3d(0,0,0) scale(1)' }
+      ], { duration: 540, delay: 95, easing, fill: 'backwards' });
+      return;
+    }
 
     const current = storyContent.getBoundingClientRect();
     const offset = Math.max(-55, Math.min(55, previous.bounds.top - current.top));
@@ -804,6 +979,9 @@
   });
 
   byId('restart').addEventListener('click', async () => {
+    clearTimeout(revealTimer);
+    meterAnimation?.cancel();
+    delete story.dataset.reveal;
     clearTransition();
     await exitFullscreen();
     sessionsByYear.clear();

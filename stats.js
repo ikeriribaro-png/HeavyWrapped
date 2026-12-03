@@ -3,9 +3,6 @@
   const weekMs = 7 * dayMs;
   const dateMs = day => Date.parse(day + 'T00:00:00Z');
 
-  const legMuscles = new Set(['Gemelos', 'Isquiotibiales', 'Glúteos', 'Abductores', 'Aductores']);
-  const quadExtension = 'Leg Extension (Machine)';
-  const legExtensions = new Set([quadExtension, 'Single Leg Extensions']);
 
   // Published Strength Level community references in kg, captured 2026-12-02.
   // Titles use the Hevy catalog; each slug links to the corresponding reference.
@@ -123,20 +120,18 @@
       week.active = true;
       const best = new Map();
       for (const set of workout.sets) {
-        if (set.set_type === 'warmup') continue;
+        if (!window.HevyCore.hasRecordedWork(set)) continue;
         const title = set.exercise_title;
         const canonical = window.HevyCore.canonicalExercise(title);
         const manual = classifications.get(title);
-        const muscle = manual === quadExtension ? 'Cuádriceps' : manual || set.muscle_group;
-        if (window.HevyCore.hasRecordedWork(set)) {
-          const group = window.HevyCore.MUSCLE_ROLLUP_MAP[muscle];
-          if (group !== 'Otro' || !manual) muscleSets.set(group, (muscleSets.get(group) || 0) + 1);
-          if (muscle === 'Otro' && !manual) {
-            week.unclassified = true;
-            unresolved.add(title);
-          }
-          if (legMuscles.has(muscle) || legExtensions.has(canonical) || manual === quadExtension) week.legs = true;
+        const muscle = manual || set.muscle_group;
+        const group = window.HevyCore.MUSCLE_ROLLUP_MAP[muscle];
+        if (group !== 'Otro' || !manual) muscleSets.set(group, (muscleSets.get(group) || 0) + 1);
+        if (muscle === 'Otro' && !manual) {
+          week.unclassified = true;
+          unresolved.add(title);
         }
+        if (group === 'Pierna') week.legs = true;
         sets++;
         volume += Math.max(0, set.weight_kg) * Math.max(0, set.reps);
         const exerciseKey = canonical || title;
@@ -258,5 +253,5 @@
     };
   }
 
-  window.HevyWrapped = { summarize, basicProgress, quadExtension };
+  window.HevyWrapped = { summarize, basicProgress };
 })();
