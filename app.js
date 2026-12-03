@@ -515,8 +515,33 @@
     }
   }
 
+  function fitVolumeValue() {
+    const value = byId('value');
+    const measure = value.querySelector('.volume-measure');
+    if (!measure || value.clientWidth < 4) return;
+    value.style.removeProperty('font-size');
+    const available = value.clientWidth - 3;
+    let size = parseFloat(getComputedStyle(value).fontSize);
+    // Recheck because font substitution, fractional metrics and grid sizing can change the first ratio.
+    for (let pass = 0; pass < 3 && measure.offsetWidth > available; pass++) {
+      size = size * available / measure.offsetWidth;
+      value.style.fontSize = size.toFixed(2) + 'px';
+    }
+  }
+
+  if (typeof ResizeObserver === 'function') {
+    // Observe the grid rather than its result so font changes cannot create a size loop.
+    const volumeObserver = new ResizeObserver(() => {
+      if (!experience.hidden) fitVolumeValue();
+    });
+    volumeObserver.observe(story);
+  }
+
   window.addEventListener('resize', () => {
-    if (!experience.hidden) fitHeadline(byId('headline'));
+    if (!experience.hidden) {
+      fitHeadline(byId('headline'));
+      fitVolumeValue();
+    }
   });
 
   function revealHeadline(headline, title, phase, motion, cue) {
@@ -568,6 +593,7 @@
   function revealValue(slide) {
     const value = byId('value');
     value.replaceChildren();
+    value.style.removeProperty('font-size');
     const numeric = slide.count !== undefined;
     value.toggleAttribute('data-numeric', numeric);
     value.toggleAttribute('data-long', slide.value.length > 10 && !numeric);
@@ -596,6 +622,17 @@
       display.append(unit);
     }
     value.append(readout, display);
+    if (slide.composition === 'volume') {
+      // Fit to the widest formatted value before the count-up begins.
+      const measure = element('span', n(slide.count));
+      measure.className = 'volume-measure';
+      measure.setAttribute('aria-hidden', 'true');
+      value.append(measure);
+      fitVolumeValue();
+      const refit = () => { if (measure.isConnected) fitVolumeValue(); };
+      requestAnimationFrame(refit);
+      document.fonts?.ready.then(refit);
+    }
     if (reducedMotion.matches) return;
     const start = performance.now() + timing[0];
     function frame(time) {
@@ -949,23 +986,58 @@
     return window.HevyCore.parseCsv(rows.join('\n')).sessions;
   }
 
-  byId('import').addEventListener('click', () => file.click());
+  // A direct tap on the real file input avoids a scripted click in in-app browsers.
+  // Let HevyCore validate the file: document providers may label a CSV as generic/plain.
+  async function readCsvFile(selected) {
+    if (typeof selected.text === 'function') {
+      try { return await selected.text(); } catch (_) { /* try the older reader below */ }
+    }
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.addEventListener('load', () => resolve(reader.result));
+      const failed = () => reject(new Error('No se pudo leer este archivo. Guárdalo en Descargas y vuelve a elegirlo.'));
+      reader.addEventListener('error', failed);
+      reader.addEventListener('abort', failed);
+      reader.readAsText(selected);
+    });
+  }
+
+  const inInstagram = /Instagram/i.test(navigator.userAgent);
+  if (inInstagram) {
+    const link = byId('import-link');
+    const status = byId('copy-import-status');
+    byId('instagram-import').hidden = false;
+    link.value = new URL('./', document.baseURI).href;
+    byId('copy-import-link').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(link.value);
+        status.textContent = 'Enlace copiado. Pégalo en tu navegador.';
+      } catch (_) {
+        link.hidden = false;
+        link.focus();
+        link.select();
+        status.textContent = 'Mantén pulsado el enlace para copiarlo y ábrelo en tu navegador.';
+      }
+    });
+  }
+
   file.addEventListener('change', async () => {
     const selected = file.files[0];
     if (!selected) return;
     byId('status').textContent = 'Leyendo el CSV…';
-    byId('import').disabled = true;
+    file.disabled = true;
     byId('demo').disabled = true;
     try {
-      const data = window.HevyCore.parseCsv(await selected.text());
+      const data = window.HevyCore.parseCsv(await readCsvFile(selected));
       open(data.sessions);
       byId('source').textContent += data.skipped_rows ? ' · ' + n(data.skipped_rows) + ' filas omitidas por su fecha' : '';
       byId('status').textContent = '';
     } catch (error) {
-      byId('status').textContent = error.message || 'No se pudo leer el CSV.';
+      byId('status').textContent = (error.message || 'No se pudo leer el CSV.') +
+        (inInstagram ? ' Si el archivo es correcto, prueba desde el navegador.' : '');
     } finally {
       file.value = '';
-      byId('import').disabled = false;
+      file.disabled = false;
       byId('demo').disabled = false;
     }
   });
@@ -1020,7 +1092,7 @@
     slides = [];
     experience.hidden = true;
     landing.hidden = false;
-    byId('import').focus();
+    file.focus();
   });
   yearSelect.addEventListener('change', () => changeYear());
   byId('prev').addEventListener('click', () => go(index - 1));

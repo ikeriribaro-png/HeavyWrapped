@@ -16,13 +16,13 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="HeavyWrapped: Tu año en series. Tarjeta de demostración de 2025 con datos ficticios.">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="style.css?v=ab1f7deff2">
-  <link rel="stylesheet" href="compositions.css?v=62c9177f32">
+  <link rel="stylesheet" href="style.css?v=csv-picker-1">
+  <link rel="stylesheet" href="compositions.css?v=volume-fit-1">
   <script defer src="exercise-catalog.js?v=5baf150a73"></script>
   <script defer src="hevy-core.js?v=8727b63eac"></script>
   <script defer src="stats.js?v=1d850b393e"></script>
   <script defer src="share.js?v=133cfb4d13"></script>
-  <script defer src="app.js?v=24437a2dd6"></script>
+  <script defer src="app.js?v=volume-fit-2"></script>
 </head>
 <body>
   <header class="site-header">
@@ -35,11 +35,20 @@
         <h1>Tu año<br><em>en series.</em></h1>
         <p class="description">Revive tus récords, tus ejercicios más repetidos y las semanas que marcaste en el calendario.</p>
         <div class="actions">
-          <button type="button" class="primary" id="import">Importar CSV <span aria-hidden="true">↗</span></button>
+          <label class="primary csv-picker">
+            Importar CSV <span aria-hidden="true">↗</span>
+            <input type="file" id="file" aria-describedby="status">
+          </label>
           <button type="button" class="secondary" id="demo">Ver demo</button>
         </div>
-        <input type="file" id="file" accept=".csv,text/csv" hidden>
         <p id="status" role="status"></p>
+        <aside id="instagram-import" class="instagram-import" hidden aria-labelledby="instagram-title">
+          <strong id="instagram-title">¿Instagram no abre tus archivos?</strong>
+          <p>En el menú <strong>⋯</strong> de Instagram, elige <strong>Abrir en el navegador</strong>. Si no aparece, copia este enlace y pégalo en Chrome o en tu navegador.</p>
+          <button type="button" class="secondary" id="copy-import-link">Copiar enlace</button>
+          <input type="url" id="import-link" aria-label="Enlace de HeavyWrapped para copiar" readonly hidden>
+          <p id="copy-import-status" role="status"></p>
+        </aside>
         <details>
           <summary>¿Dónde está mi CSV?</summary>
           <p>En Hevy, ve a Perfil → Ajustes → Exportar e importar datos → Exportar entrenamientos. El archivo se procesa en tu navegador.</p>
