@@ -12,6 +12,7 @@
   const visual = byId('visual');
   const revealedSlides = new WeakSet();
   let revealTimer;
+  let headlineMotion;
   const yearSelect = byId('year');
   const file = byId('file');
   const sessionsByYear = new Map();
@@ -501,23 +502,40 @@
 
   function revealHeadline(headline, title, phase, motion, cue) {
     headline.replaceChildren();
-    let position = 0;
-    const step = ({ tick: 40, climb: 51, impact: 25, sweep: 43, stamp: 31, whisper: 62 })[motion] ??
-      (phase === 'question' ? 50 : 28);
+    const words = [];
+    const step = ({ tick: 23, climb: 32, impact: 14, sweep: 30, stamp: 22, whisper: 37 })[motion] ?? 26;
+    const lineStep = phase === 'question' ? 105 : 82;
     for (const fragment of title.split(/(\s+)/)) {
       if (!fragment) continue;
       if (/^\s+$/.test(fragment)) {
         headline.append(fragment);
         continue;
       }
-      const word = element('span', fragment);
+      const word = element('span');
       word.className = 'story-word';
-      word.style.setProperty('--word-delay', Math.min(position++, 11) * step + 'ms');
+      const ink = element('span', fragment);
+      ink.className = 'story-ink';
+      word.append(ink);
       headline.append(word);
+      words.push(word);
     }
+
+    // Read the natural wrapping first. Words in the same line move as one phrase.
+    const rows = words.map(word => word.offsetTop);
+    let line = 0;
+    let column = 0;
+    let delay = 0;
+    words.forEach((word, i) => {
+      if (i && rows[i] !== rows[i - 1]) {
+        line++;
+        column = 0;
+      }
+      delay = Math.min(line, 5) * lineStep + Math.min(column++, 3) * step;
+      word.style.setProperty('--word-delay', delay + 'ms');
+    });
     if (cue) {
-      // The cue follows the final word: 100 ms delay, 780 ms of motion and a short pause.
-      story.style.setProperty('--swipe-cue-delay', (1000 + Math.min(Math.max(0, position - 1), 11) * step) + 'ms');
+      // Let the last line settle before revealing the instruction.
+      story.style.setProperty('--swipe-cue-delay', (870 + delay) + 'ms');
     }
   }
 
@@ -541,35 +559,48 @@
     const display = element('span');
     display.className = 'story-stat story-stat-number';
     display.setAttribute('aria-hidden', 'true');
+    const timing = ({ tick: [215, 850], impact: [150, 490], sweep: [205, 710] })[slide.motion] || [185, 660];
     const counter = element('span', reducedMotion.matches ? n(slide.count) : '0');
     counter.className = 'story-digits';
     display.append(counter);
     if (slide.unit) {
       const unit = element('span', slide.unit.trim());
       unit.className = 'story-unit';
+      unit.style.setProperty('--unit-delay', (timing[0] + timing[1] * .64) + 'ms');
       display.append(unit);
     }
     value.append(readout, display);
     if (reducedMotion.matches) return;
-    const timing = ({ tick: [150, 1000], impact: [100, 430], sweep: [155, 820] })[slide.motion] || [210, 760];
     const start = performance.now() + timing[0];
     function frame(time) {
       if (!counter.isConnected) return;
       const progress = reducedMotion.matches ? 1 : Math.max(0, Math.min(1, (time - start) / timing[1]));
       const amount = slide.count * (1 - (1 - progress) ** 3);
-      counter.textContent = progress === 1 ? n(slide.count) : n(Math.round(amount));
+      const label = progress === 1 ? n(slide.count) : n(Math.round(amount));
+      if (counter.textContent !== label) counter.textContent = label;
       if (progress < 1) requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
   }
 
   function showResult(slide, announce = false) {
+    const headline = byId('headline');
+    const before = announce && !reducedMotion.matches ? headline.getBoundingClientRect() : null;
     if (slide.question) story.dataset.reveal = 'answer';
     revealValue(slide);
     const caption = byId('caption');
     if (slide.caption) caption.append(element('span', slide.caption));
     visual.hidden = false;
     slide.draw?.();
+    if (before) {
+      const after = headline.getBoundingClientRect();
+      const offsetX = before.left - after.left;
+      const offsetY = Math.max(-180, Math.min(180, before.top - after.top));
+      headlineMotion = headline.animate([
+        { transform: 'translate3d(' + offsetX + 'px,' + offsetY + 'px,0) scale(1.16)' },
+        { transform: 'translate3d(0,0,0) scale(1)' }
+      ], { duration: 530, easing: 'cubic-bezier(.22,.72,.24,1)', fill: 'backwards' });
+    }
     if (announce) byId('reveal-status').textContent = slide.value || 'Resultado disponible.';
   }
 
@@ -587,6 +618,7 @@
 
   function render(focus = false) {
     clearTimeout(revealTimer);
+    headlineMotion?.cancel();
     const slide = slides[index];
     const progress = byId('progress');
     story.dataset.theme = slide.theme;
@@ -671,6 +703,14 @@
     const ghostCue = ghost.querySelector('.story-swipe-cue');
     ghostCue.style.display = cueStyle.display;
     ghostCue.style.opacity = cueStyle.opacity;
+    const animatedText = '.story-ink, .story-stat, .story-unit, .caption > span';
+    const layers = Array.from(storyContent.querySelectorAll(animatedText), node => {
+      const style = getComputedStyle(node);
+      return [style.opacity, style.transform];
+    });
+    ghost.querySelectorAll(animatedText).forEach((node, i) => {
+      [node.style.opacity, node.style.transform] = layers[i];
+    });
     const canvas = storyContent.querySelector('canvas');
     if (canvas) ghost.querySelector('canvas').getContext('2d').drawImage(canvas, 0, 0);
     story.append(ghost);
