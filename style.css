@@ -170,6 +170,46 @@ body:has(.experience:not([hidden])) main { width: min(100%, 480px); padding: .75
 .story[data-theme="orange"] { --surface: #5e3421; --shadow: #2b1915; --accent: #ffd08d; --soft: #f3d9c6; --flare: #d3a9ff; }
 .story[data-theme="pink"] { --surface: #6a3147; --shadow: #2b1729; --accent: #ffc1d3; --soft: #f8d7e2; --flare: #ffc76e; }
 .story-content { position: relative; width: 100%; min-width: 0; }
+.motion-meter {
+  position: absolute;
+  z-index: 3;
+  inset-inline: clamp(1.15rem, 5vw, 2.1rem);
+  bottom: max(.72rem, env(safe-area-inset-bottom));
+  height: 3px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #ffffff2e;
+  pointer-events: none;
+}
+.motion-meter > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: opacity .25s ease;
+}
+.motion-meter[data-state="ready"] > span { opacity: .7; }
+.share-story .motion-meter { display: none; }
+.story .headline-afterimage {
+  position: absolute;
+  z-index: 2;
+  margin: 0;
+  text-wrap: balance;
+  pointer-events: none;
+  transform-origin: left center;
+}
+.headline-afterimage .story-ink { animation: none; }
+.story[data-handoff] #headline { animation: result-label-in 510ms var(--type-ease) 125ms both; }
+.story[data-reveal="answer"] #headline .story-ink { animation: none; }
+.story[data-handoff] .story-stat { animation-delay: 235ms; }
+.story[data-handoff] .caption > span { animation-delay: 460ms; }
+@keyframes result-label-in {
+  from { opacity: 0; transform: translate3d(0,10px,0); }
+  to { opacity: 1; transform: translate3d(0,0,0); }
+}
 .story .story-chapter {
   position: absolute;
   top: 1.3rem;
@@ -630,7 +670,7 @@ body:has(.experience:not([hidden])) main { width: min(100%, 480px); padding: .75
 }
 @media (prefers-reduced-motion: reduce) {
   .poster-rank-cover { display: none; }
-  :is(.story-aura, .story-sweep, .story-art i, .story-ink, .story-stat, .story-unit, .story-swipe-cue, .swipe-arrow, .story .caption > span, .story[data-reveal="question"] h1) { animation: none !important; }
+  :is(.story-aura, .story-sweep, .story-art i, .story-ink, .story-stat, .story-unit, .story[data-handoff] #headline, .story-swipe-cue, .swipe-arrow, .story .caption > span, .story[data-reveal="question"] h1) { animation: none !important; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
   button:active:not(:disabled) { transform: none; }
   .poster img { transform: none; }

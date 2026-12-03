@@ -12,7 +12,9 @@
   const visual = byId('visual');
   const revealedSlides = new WeakSet();
   let revealTimer;
-  let headlineMotion;
+  const motionMeter = byId('motion-meter');
+  const motionFill = motionMeter.firstElementChild;
+  let meterAnimation;
   const yearSelect = byId('year');
   const file = byId('file');
   const sessionsByYear = new Map();
@@ -174,6 +176,7 @@
         answers.set(key, option);
         if (option === correct) correctAnswers.add(key);
         update();
+        playMeter(0, 1, remainingMotion());
       });
       choices.append(button);
     });
@@ -581,26 +584,81 @@
       if (progress < 1) requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
+    return timing[0] + timing[1];
+  }
+
+  function remainingMotion(minimum = 0) {
+    return storyContent.getAnimations({ subtree: true }).reduce((longest, animation) => {
+      if (animation.playState === 'finished') return longest;
+      const end = animation.effect?.getComputedTiming().endTime;
+      const elapsed = Number(animation.currentTime) || 0;
+      return Number.isFinite(end) ? Math.max(longest, end - elapsed) : longest;
+    }, minimum);
+  }
+
+  function meterPosition() {
+    const transform = getComputedStyle(motionFill).transform;
+    return transform === 'none' ? 0 : Math.min(1, Math.max(0, new DOMMatrixReadOnly(transform).a));
+  }
+
+  function playMeter(from, to, duration) {
+    meterAnimation?.cancel();
+    const immediate = reducedMotion.matches || duration <= 0;
+    motionFill.style.transform = 'scaleX(' + (immediate ? 1 : from) + ')';
+    motionMeter.dataset.state = immediate ? 'ready' : 'running';
+    if (immediate) return;
+    const animation = motionFill.animate([
+      { transform: 'scaleX(' + from + ')' },
+      { transform: 'scaleX(' + to + ')' }
+    ], { duration, easing: 'linear', fill: 'both' });
+    meterAnimation = animation;
+    animation.onfinish = () => {
+      if (meterAnimation !== animation) return;
+      motionFill.style.transform = 'scaleX(' + to + ')';
+      motionMeter.dataset.state = to === 1 ? 'ready' : 'running';
+      meterAnimation = null;
+      animation.cancel();
+    };
+  }
+
+  function freezeQuestion() {
+    const headline = byId('headline');
+    const before = headline.getBoundingClientRect();
+    const frame = story.getBoundingClientRect();
+    const style = getComputedStyle(headline);
+    const copy = headline.cloneNode(true);
+    copy.removeAttribute('id');
+    copy.className = 'headline-afterimage';
+    copy.setAttribute('aria-hidden', 'true');
+    Object.assign(copy.style, {
+      top: before.top - frame.top - story.clientTop + 'px',
+      left: before.left - frame.left - story.clientLeft + 'px',
+      width: headline.offsetWidth + 'px',
+      maxWidth: 'none',
+      fontSize: style.fontSize,
+      color: style.color
+    });
+    story.append(copy);
+    const out = copy.animate([
+      { opacity: 1, transform: 'translate3d(0,0,0) scale(1)' },
+      { opacity: .43, offset: .47, transform: 'translate3d(0,-6px,0) scale(.996)' },
+      { opacity: 0, transform: 'translate3d(0,-18px,0) scale(.98)' }
+    ], { duration: 390, easing: 'cubic-bezier(.26,.65,.25,1)', fill: 'both' });
+    out.onfinish = () => copy.remove();
   }
 
   function showResult(slide, announce = false) {
-    const headline = byId('headline');
-    const before = announce && !reducedMotion.matches ? headline.getBoundingClientRect() : null;
+    const handoff = announce && !reducedMotion.matches;
+    const progress = handoff ? meterPosition() : 0;
+    if (handoff) freezeQuestion();
+    story.toggleAttribute('data-handoff', handoff);
     if (slide.question) story.dataset.reveal = 'answer';
-    revealValue(slide);
+    const valueTime = revealValue(slide) || 0;
     const caption = byId('caption');
     if (slide.caption) caption.append(element('span', slide.caption));
     visual.hidden = false;
     slide.draw?.();
-    if (before) {
-      const after = headline.getBoundingClientRect();
-      const offsetX = before.left - after.left;
-      const offsetY = Math.max(-180, Math.min(180, before.top - after.top));
-      headlineMotion = headline.animate([
-        { transform: 'translate3d(' + offsetX + 'px,' + offsetY + 'px,0) scale(1.16)' },
-        { transform: 'translate3d(0,0,0) scale(1)' }
-      ], { duration: 530, easing: 'cubic-bezier(.22,.72,.24,1)', fill: 'backwards' });
-    }
+    playMeter(progress, 1, remainingMotion(valueTime));
     if (announce) byId('reveal-status').textContent = slide.value || 'Resultado disponible.';
   }
 
@@ -613,12 +671,17 @@
   }
 
   reducedMotion.addEventListener('change', event => {
-    if (event.matches) finishReveal();
+    if (event.matches) {
+      story.querySelector('.headline-afterimage')?.remove();
+      finishReveal();
+      playMeter(1, 1, 0);
+    }
   });
 
   function render(focus = false) {
     clearTimeout(revealTimer);
-    headlineMotion?.cancel();
+    story.querySelector('.headline-afterimage')?.remove();
+    story.removeAttribute('data-handoff');
     const slide = slides[index];
     const progress = byId('progress');
     story.dataset.theme = slide.theme;
@@ -656,8 +719,11 @@
     byId('caption').replaceChildren();
     visual.replaceChildren();
     visual.hidden = true;
-    if (waiting) revealTimer = setTimeout(finishReveal, 1850);
-    else showResult(slide);
+    if (waiting) {
+      const hold = Math.max(1470, remainingMotion() + 430);
+      playMeter(0, hold / (hold + 1000), hold);
+      revealTimer = setTimeout(finishReveal, hold);
+    } else showResult(slide);
 
     Array.from(progress.children).forEach((button, i) => {
       button.classList.toggle('seen', i < index);
@@ -670,7 +736,7 @@
   }
 
   function clearTransition() {
-    story.querySelectorAll('.story-content-ghost').forEach(node => node.remove());
+    story.querySelectorAll('.story-content-ghost, .headline-afterimage').forEach(node => node.remove());
     storyContent.getAnimations().forEach(animation => animation.cancel());
   }
 
@@ -914,6 +980,7 @@
 
   byId('restart').addEventListener('click', async () => {
     clearTimeout(revealTimer);
+    meterAnimation?.cancel();
     delete story.dataset.reveal;
     clearTransition();
     await exitFullscreen();
