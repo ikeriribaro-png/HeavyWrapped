@@ -515,8 +515,24 @@
     }
   }
 
+  function fitVolumeValue() {
+    const value = byId('value');
+    const measure = value.querySelector('.volume-measure');
+    if (!measure || !value.clientWidth) return;
+    value.style.removeProperty('font-size');
+    const available = value.clientWidth - 2;
+    const natural = measure.offsetWidth;
+    if (natural > available) {
+      const size = parseFloat(getComputedStyle(value).fontSize);
+      value.style.fontSize = (size * available / natural).toFixed(2) + 'px';
+    }
+  }
+
   window.addEventListener('resize', () => {
-    if (!experience.hidden) fitHeadline(byId('headline'));
+    if (!experience.hidden) {
+      fitHeadline(byId('headline'));
+      fitVolumeValue();
+    }
   });
 
   function revealHeadline(headline, title, phase, motion, cue) {
@@ -568,6 +584,7 @@
   function revealValue(slide) {
     const value = byId('value');
     value.replaceChildren();
+    value.style.removeProperty('font-size');
     const numeric = slide.count !== undefined;
     value.toggleAttribute('data-numeric', numeric);
     value.toggleAttribute('data-long', slide.value.length > 10 && !numeric);
@@ -596,6 +613,19 @@
       display.append(unit);
     }
     value.append(readout, display);
+    if (slide.composition === 'volume') {
+      // Fit to the widest formatted value before the count-up begins.
+      const measure = element('span', n(slide.count));
+      measure.className = 'volume-measure';
+      measure.setAttribute('aria-hidden', 'true');
+      value.append(measure);
+      fitVolumeValue();
+      if (document.fonts?.status === 'loading') {
+        document.fonts.ready.then(() => {
+          if (measure.isConnected) fitVolumeValue();
+        });
+      }
+    }
     if (reducedMotion.matches) return;
     const start = performance.now() + timing[0];
     function frame(time) {

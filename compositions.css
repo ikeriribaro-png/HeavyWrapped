@@ -177,12 +177,28 @@
 .story-content[data-composition="volume"] {
   --stack-y: flex-end;
   --stack-bottom: clamp(1.05rem, 12cqi, 2.8rem);
-  --title-columns: 1 / 6;
-  --caption-columns: 2 / -1;
+  --title-columns: 1 / -1;
+  --caption-columns: 1 / -1;
 }
 .story-content[data-composition="volume"] > .value:not(:empty) {
+  position: relative;
   padding-top: .13em;
   border-top: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+}
+/* The result should read as one number, with its unit on a left-aligned own line. */
+.story-content[data-composition="volume"] .story-digits,
+.story-content[data-composition="volume"] .volume-measure {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.story-content[data-composition="volume"] .volume-measure {
+  position: absolute;
+  inline-size: max-content;
+  visibility: hidden;
+  pointer-events: none;
+}
+.story-content[data-composition="volume"] .story-unit {
+  font-size: max(.8rem, .29em);
 }
 .story-content[data-composition="persona"] {
   --title-columns: 2 / 6;
