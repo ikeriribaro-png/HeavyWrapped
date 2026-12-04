@@ -115,14 +115,14 @@ summary { text-decoration: underline; text-underline-offset: .28rem; width: fit-
   text-shadow: 0 .08em .25em #05120ce0;
 }
 .poster-ordinal, .poster-unit { color: #e8f4e4; font-weight: 850; letter-spacing: .16em; font-size: clamp(.65rem, 1.3vw, 1rem); }
-.poster-result strong { font: 800 clamp(5.2rem, 14vw, 10.1rem)/.82 var(--display); letter-spacing: -.035em; }
+.poster-result strong { font: 800 clamp(5.2rem, 14vw, 10.1rem)/.82 var(--display); letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
 .poster-unit { margin-top: .56rem; }
 .poster-bars {
   position: absolute; inset: auto calc(var(--frame-inset) + .72rem) calc(var(--frame-inset) + .82rem) 46%;
   height: 38%; display: flex; align-items: end; gap: clamp(2px, .7vw, .65rem);
   opacity: .68;
 }
-.poster-bars i { flex: 1; height: var(--level); border-radius: .32rem .32rem 0 0; background: linear-gradient(0deg, #c8ee8b25, #ebffb7a3); }
+.poster-bars i { flex: 1; height: var(--level); transform: scaleY(var(--cover-scale, 1)); transform-origin: center bottom; border-radius: .32rem .32rem 0 0; background: linear-gradient(0deg, #c8ee8b25, #ebffb7a3); }
 .poster-bars i:last-child { background: linear-gradient(0deg, #c8ee8b25, #defe80); }
 @keyframes intro-in { from { opacity: 0; transform: translateY(18px); } }
 @keyframes cover-in { from { opacity: .25; transform: translateY(16px) scale(.978); } }
