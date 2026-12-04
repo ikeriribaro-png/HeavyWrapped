@@ -16,31 +16,33 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="HeavyWrapped: Tu año en series. Tarjeta de demostración de 2025 con datos ficticios.">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="style.css?v=csv-picker-1">
+  <link rel="stylesheet" href="style.css?v=cover-motion-1">
   <link rel="stylesheet" href="compositions.css?v=volume-fit-1">
   <script defer src="exercise-catalog.js?v=hevy-es-3"></script>
   <script defer src="hevy-core.js?v=8727b63eac"></script>
   <script defer src="stats.js?v=1d850b393e"></script>
   <script defer src="share.js?v=133cfb4d13"></script>
   <script defer src="app.js?v=volume-fit-2"></script>
+  <script defer src="cover-motion.js?v=cover-motion-1"></script>
 </head>
 <body>
   <header class="site-header">
     <a class="brand" href="./" aria-label="HeavyWrapped, inicio"><span class="brand-mark" aria-hidden="true"></span> HEAVYWRAPPED</a>
   </header>
   <main>
-    <section id="landing" class="landing">
+    <section id="landing" class="landing" aria-labelledby="landing-title">
       <div class="intro">
-        <p class="eyebrow">TU RESUMEN ANUAL DE ENTRENAMIENTO</p>
-        <h1>Tu año<br><em>en series.</em></h1>
-        <p class="description">Revive tus récords, tus ejercicios más repetidos y las semanas que marcaste en el calendario.</p>
+        <p class="eyebrow">EL AÑO DE TUS ENTRENAMIENTOS</p>
+        <h1 id="landing-title">Tu año<br><em>en series.</em></h1>
+        <p class="description">Convierte tu CSV de Hevy en un resumen con tus récords, tus ejercicios favoritos y todo lo que levantaste.</p>
         <div class="actions">
           <label class="primary csv-picker">
-            Importar CSV <span aria-hidden="true">↗</span>
+            Importar CSV
             <input type="file" id="file" aria-describedby="status">
           </label>
-          <button type="button" class="secondary" id="demo">Ver demo</button>
+          <button type="button" class="secondary" id="demo">Probar demo</button>
         </div>
+        <p class="landing-privacy">Tu archivo se lee solo en tu navegador.</p>
         <p id="status" role="status"></p>
         <aside id="instagram-import" class="instagram-import" hidden aria-labelledby="instagram-title">
           <strong id="instagram-title">¿Instagram no abre tus archivos?</strong>
@@ -50,15 +52,29 @@
           <p id="copy-import-status" role="status"></p>
         </aside>
         <details>
-          <summary>¿Dónde está mi CSV?</summary>
-          <p>En Hevy, ve a Perfil → Ajustes → Exportar e importar datos → Exportar entrenamientos. El archivo se procesa en tu navegador.</p>
+          <summary>¿Cómo exporto mi CSV desde Hevy?</summary>
+          <p>En Hevy, ve a Perfil → Ajustes → Exportar e importar datos → Exportar entrenamientos.</p>
         </details>
-        <p class="project-credit">Proyecto independiente. Los datos y el catálogo de ejercicios proceden de <a href="https://www.hevyapp.com/">Hevy</a>.</p>
+        <p class="project-credit">Proyecto independiente, con datos de <a href="https://www.hevyapp.com/">Hevy</a>.</p>
       </div>
       <div class="poster" aria-hidden="true">
         <img src="assets/iron.webp" width="1040" height="1300" fetchpriority="high" alt="">
         <div class="poster-frame"></div>
-        <span class="poster-corner"></span>
+        <div class="poster-top">
+          <span>HEAVYWRAPPED</span>
+          <span class="poster-tag">VISTA DE EJEMPLO</span>
+        </div>
+        <div class="poster-result">
+          <span class="poster-ordinal">01 / CONSTANCIA</span>
+          <strong data-cover-count>104</strong>
+          <span class="poster-unit">ENTRENOS</span>
+        </div>
+        <div class="poster-bars">
+          <i style="--level: 28%"></i><i style="--level: 43%"></i><i style="--level: 33%"></i>
+          <i style="--level: 60%"></i><i style="--level: 52%"></i><i style="--level: 66%"></i>
+          <i style="--level: 57%"></i><i style="--level: 75%"></i><i style="--level: 69%"></i>
+          <i style="--level: 86%"></i><i style="--level: 78%"></i><i style="--level: 100%"></i>
+        </div>
       </div>
     </section>
     <section id="experience" class="experience" hidden aria-label="Historias de Hevy Wrapped">
